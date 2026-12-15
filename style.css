@@ -54,3 +54,10 @@ a{color:#8ab4ff}
 details .row .step{flex:none}
 body.flash{animation:flash .4s 3}
 @keyframes flash{50%{background:#2f6fed}}
+#tabs button{font-size:14px;padding:0 2px}
+tr.now td{color:#fff;font-weight:700;background:#13243a}
+button[disabled]{opacity:.35}
+ol{padding-left:20px;margin:6px 0}ol li{margin:6px 0}
+details.card summary{cursor:pointer;min-height:30px}
+summary{cursor:pointer}
+.card table{margin-top:8px}

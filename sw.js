@@ -1,8 +1,8 @@
 /* Offline copy of the page: serve the saved copy at once, refresh it in the background.
    Only this app's own files and caches are touched (other pages share this GitHub Pages origin). */
-const C = 'gymlog-v4';
+const C = 'gymlog-v5';
 const BASE = new URL('./', self.location).href;
-const FILES = ['', 'index.html', 'app.js', 'style.css', 'manifest.json', 'icon.png'].map((f) => BASE + f);
+const FILES = ['', 'index.html', 'content.js', 'app.js', 'style.css', 'manifest.json', 'icon.png'].map((f) => BASE + f);
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(C).then((c) => c.addAll(FILES.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
