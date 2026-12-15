@@ -1,0 +1,56 @@
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#0f1216;color:#e8ecf1;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:560px;overflow-x:hidden;margin:0 auto;padding:14px 14px 150px}
+h1{font-size:22px;margin:6px 0 10px}
+h2{font-size:17px;margin:18px 0 8px}
+p{margin:6px 0}
+.muted{color:#98a3b3;font-size:14px}
+.card{background:#181d24;border:1px solid #262d38;border-radius:14px;padding:12px;margin:10px 0}
+.card.done{border-color:#2f7d4f}
+.card h3{margin:0 0 2px;font-size:17px}
+.tip{background:#13243a;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:14px;color:#cfe1ff}
+.warn{background:#3a1d1d;border:1px solid #8a3b3b;border-radius:10px;padding:10px;margin:10px 0;color:#ffd9d9}
+button{font:inherit;color:inherit;background:#262d38;border:0;border-radius:12px;min-height:46px;padding:0 14px;cursor:pointer;touch-action:manipulation}
+button.big{width:100%;min-height:58px;font-size:18px;font-weight:700;background:#2f6fed;color:#fff;margin:8px 0}
+button.ghost{background:transparent;border:1px solid #333c4a;color:#b8c2d0}
+button.small{min-height:38px;font-size:14px}
+button.on{background:#2f6fed;color:#fff}
+.row{display:flex;align-items:center;gap:8px;margin:8px 0}
+.row .lab{flex:1;color:#b8c2d0;font-size:14px}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:48px;font-size:22px;padding:0}
+.step input{width:76px;min-height:46px;text-align:center;font:inherit;font-size:18px;font-weight:700;color:inherit;background:#0f1216;border:1px solid #333c4a;border-radius:10px}
+.set{margin:10px 0}
+.set .cap{color:#98a3b3;font-size:13px}
+.set .row{margin:2px 0 0;gap:6px}
+.set .step{flex:1;min-width:0;gap:3px}
+.set .step button{width:36px;flex:none}
+.set .step input{flex:1;width:0;min-width:38px;font-size:17px;padding:0}
+.set .ok{width:50px;flex:none;font-size:20px;padding:0;background:#262d38}
+.set.done .ok{background:#2f9e5b;color:#fff}
+.set.done input{border-color:#2f7d4f}
+.dots{display:flex;gap:8px;align-items:center;margin:4px 0 10px}
+.dot{width:16px;height:16px;border-radius:50%;border:2px solid #4a5668}
+.dot.f{background:#2f9e5b;border-color:#2f9e5b}
+.seg{display:flex;gap:8px}.seg button{flex:1}
+#tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:#141920;border-top:1px solid #262d38;padding-bottom:env(safe-area-inset-bottom)}
+#tabs button{flex:1;background:none;border-radius:0;min-height:54px;color:#98a3b3}
+#tabs button.on{color:#fff;font-weight:700;background:none;box-shadow:inset 0 3px 0 #2f6fed}
+#rest{position:fixed;left:10px;right:10px;bottom:calc(64px + env(safe-area-inset-bottom));background:#2f6fed;color:#fff;border-radius:14px;padding:8px 10px;display:flex;align-items:center;gap:8px;font-size:20px;font-weight:700}
+#rest[hidden]{display:none}
+#rest span{flex:1}
+#rest button{background:rgba(255,255,255,.22);min-height:40px}
+#rest.over{background:#2f9e5b}
+.clock{font-size:54px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0 0}
+.phase{text-align:center;font-size:20px;font-weight:700}
+.phase.hard{color:#ff8a65}.phase.easy{color:#7fd6a2}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:left;padding:6px 4px;border-bottom:1px solid #262d38;vertical-align:top}
+input[type=range]{width:100%;height:40px}
+ul{padding-left:20px;margin:6px 0}li{margin:4px 0}
+a{color:#8ab4ff}
+.note{width:100%;min-height:42px;background:#0f1216;color:inherit;border:1px solid #333c4a;border-radius:10px;padding:0 10px;font:inherit}
+details .row .step{flex:none}
+body.flash{animation:flash .4s 3}
+@keyframes flash{50%{background:#2f6fed}}
