@@ -6,15 +6,15 @@ const EX = [
   { id: 'legpress', name: 'Leg press', step: 10, lo: 8, hi: 12, main: true,
     cue: 'Feet shoulder-width. Lower until knees are about 90°. Hips and lower back stay on the pad. Do not lock the knees hard at the top.' },
   { id: 'row', name: 'Chest-supported row (machine)', start: 50, step: 5, lo: 8, hi: 12, main: true,
-    cue: 'Chest on the pad. Pull elbows back. Shoulders stay down, away from the ears.' },
+    cue: 'Chest on the pad. Pull the elbows back and squeeze the shoulder blades together. Do not shrug toward the ears.' },
   { id: 'press', name: 'Machine chest press', start: 40, step: 5, lo: 8, hi: 12, main: true,
     cue: 'Handles at mid-chest height. Shoulder blades back. No shrugging.' },
   { id: 'curl', name: 'Seated leg curl', start: 40, step: 5, lo: 8, hi: 12,
     cue: 'Pad just above the heels. Slow on the way back up.' },
   { id: 'pulldown', name: 'Lat pulldown (to the front)', start: 50, step: 5, lo: 8, hi: 12,
-    cue: 'Pull to the upper chest, never behind the neck. Shoulders down.' },
-  { id: 'facepull', name: 'Face pull (light)', start: 10, step: 2.5, lo: 12, hi: 15,
-    cue: 'Rope at face height, pull towards the eyes, elbows high. Skip it if the neck complains.' },
+    cue: 'Pull the bar to the upper chest, never behind the neck. Lean back only a little. Do not shrug toward the ears.' },
+  { id: 'latraise', name: 'Lateral raise (light dumbbells)', start: 5, step: 2.5, lo: 8, hi: 15,
+    cue: 'Stand tall, a light dumbbell in each hand. Raise the arms out to the sides and a little forward, up to shoulder height or lower if it pinches, thumbs slightly up, then lower slowly. No swinging, no shrugging toward the ears. Weight is per hand. Go lighter or skip it if it makes the pain worse.' },
   { id: 'deadbug', name: 'Dead bug', noWeight: true, lo: 6, hi: 10,
     cue: 'On your back, lower opposite arm and leg slowly (3 seconds). Reps are per side. Lower back stays on the floor.' }
 ];
@@ -52,7 +52,7 @@ function clean(d) {
       EX.forEach((ex) => {
         const a = s.ex[ex.id]; if (!Array.isArray(a)) return;
         const sets = a.slice(0, 6).filter(obj).map((x) => ({ w: num0(x.w, 0, 0, 2000), r: Math.round(num0(x.r, 0, 0, 200)) }))
-          .filter((x) => x.r > 0 && (ex.noWeight || x.w > 0));
+          .filter((x) => x.r > 0 && (x.w > 0 || zeroOk(ex, b.lp)));
         if (sets.length) b.ex[ex.id] = sets;
       });
       if (Object.keys(b.ex).length) o.sessions.push(b);
@@ -87,7 +87,11 @@ function clean(d) {
       neck: Math.round(num0(c.neck, 0, 0, 10)), tingle: c.tingle === true ? true : (c.tingle === false ? false : null), restEnd: num0(c.restEnd, 0, 0, 4e12) };
     let ok = true;
     EX.forEach((ex) => {
-      const a = c.ex[ex.id]; if (!Array.isArray(a) || !a.length) { ok = false; return; }
+      const a = c.ex[ex.id];
+      if (!Array.isArray(a) || !a.length) { /* an exercise added by an update: keep the running workout, add the new one */
+        k.ex[ex.id] = [0, 1].map(() => ({ w: ex.noWeight ? 0 : (ex.start || 0), r: ex.lo + 2, done: false }));
+        k.tips[ex.id] = 'New exercise in this version: the weight is a guess. Start light.'; return;
+      }
       k.ex[ex.id] = a.slice(0, 6).filter(obj).map((x) => ({ w: num0(x.w, 0, 0, 2000), r: num0(x.r, 0, 0, 200), done: x.done === true }));
       k.tips[ex.id] = obj(c.tips) && typeof c.tips[ex.id] === 'string' ? c.tips[ex.id].slice(0, 400) : '';
       if (!k.ex[ex.id].length) ok = false;
@@ -134,7 +138,8 @@ function away(type) {
   for (let i = S.sessions.length - 1; i >= 0; i--) if (!type || S.sessions[i].type === type) return (Date.now() - S.sessions[i].t) / DAY;
   return 0;
 }
-function setCount(ex) { if (!ex.main) return 2; return done('S').length < 4 ? 2 : 3; }
+function setCount(ex) { if (!ex.main) return 2; return S.sessions.filter((s) => s.type === 'S' && s.ex[ex.id]).length < 4 ? 2 : 3; }
+const zeroOk = (ex, lp) => !!ex.noWeight || (ex.id === 'legpress' && lp === 'plate'); /* the empty sled is a real load */
 function lastOf(id) {
   for (let i = S.sessions.length - 1; i >= 0; i--) {
     const s = S.sessions[i];
@@ -150,7 +155,7 @@ function suggest(ex) {
   if (!last) {
     return { w: ex.noWeight ? 0 : startOf(ex), reps: fill(ex.noWeight ? ex.lo : ex.lo + 2),
       note: ex.noWeight ? 'Start with ' + ex.lo + ' slow reps per side.'
-        : 'First time: set 1 is a test. If you reach ' + ex.hi + ' with 4 or more reps left, go up one step. If you cannot reach ' + ex.lo + ', go down one step. Then log what you really did.' };
+        : 'First time: this number is a guess, your machine may differ. Set 1 is a test. If you reach ' + ex.hi + ' with 4 or more reps left, go up one step. If you cannot reach ' + ex.lo + ' with good form, go down' + (ex.id === 'legpress' ? ' (the empty sled is fine)' : '') + '. Then log what you really did.' };
   }
   const reps = last.map((x) => x.r), low = Math.min.apply(null, reps);
   const plus = () => fill(0).map((_, i) => Math.max(ex.lo, Math.min(ex.hi, (reps[i] != null ? reps[i] : reps[reps.length - 1]) + (reps[i] != null ? 1 : 0))));
@@ -159,21 +164,25 @@ function suggest(ex) {
     return { w: 0, reps: plus(), note: 'Aim for the reps shown: one more per side than last time.' };
   }
   const w = last[last.length - 1].w, same = last.every((x) => x.w === w);
-  if (!same) {
+  const fl = zeroOk(ex, lpNow()) ? -1 : 0;
+  if (away('S') > BREAK && w - step <= fl) {
+    return { w: w, reps: fill(ex.lo), note: 'Back after a break: same weight as last time (' + fmt(w) + ' lb), fewer reps today.' };
+  }
+  if (!same && away('S') <= BREAK) {
     return { w: w, reps: fill(Math.max(ex.lo, Math.min(ex.hi, reps[reps.length - 1]))), note: 'You changed weight during the last workout. Do every set at ' + fmt(w) + ' lb today.' };
   }
-  if (away('S') > BREAK && w - step > 0) {
+  if (away('S') > BREAK && w - step > fl) {
     return { w: w - step, reps: fill(ex.lo + 2), note: 'Back after a break: one step lighter today, on purpose (' + fmt(w) + ' lb last time).' };
   }
   if (low >= ex.hi && last.length >= n) {
     return { w: w + step, reps: fill(ex.lo),
-      note: 'You hit ' + ex.hi + ' on every set at ' + fmt(w) + ' lb. Go up to ' + fmt(w + step) + ' lb (or the next step your machine has) and aim for ' + ex.lo + ' or more.' };
+      note: 'You hit ' + ex.hi + ' on every set at ' + fmt(w) + ' lb. If the form was clean and nothing hurt, go up to ' + fmt(w + step) + ' lb (or the smallest step you have) and aim for ' + ex.lo + ' or more. If not, repeat ' + fmt(w) + ' lb.' };
   }
   if (low >= ex.hi) {
     return { w: w, reps: fill(ex.hi).map((r, i) => (i < last.length ? r : ex.lo + 2)), note: ex.main && n === 3 && last.length === 2 ? 'Same weight (' + fmt(w) + ' lb), but now 3 sets. The new set will be harder: that is normal.'
         : 'Same weight (' + fmt(w) + ' lb). Do all ' + n + ' sets today before going heavier.' };
   }
-  if (reps[0] <= ex.lo - 2 && w - step > 0) {
+  if (reps[0] <= ex.lo - 2 && w - step > fl) {
     return { w: w - step, reps: fill(ex.lo + 2), note: 'Set 1 was well under ' + ex.lo + ' reps at ' + fmt(w) + ' lb: go down one step today.' };
   }
   return { w: w, reps: plus(), note: 'Same weight as last time (' + fmt(w) + ' lb × ' + reps.join(', ') + '). Aim for the reps shown: one more per set.' };
@@ -185,7 +194,15 @@ function cardioTarget() {
 }
 function cardioGoal() { const t = cardioTarget(); return away('C') > BREAK ? Math.max(25, t - 10) : t; }
 function intTotal(step) { return phases(step).reduce((a, p) => a + p.s, 0); }
-function intervalsOpen() { return S.sessions.filter((x) => x.type === 'C' && x.min >= 20).length >= 8; }
+function intervalsOpen() { return S.sessions.filter((x) => x.type === 'C' && x.min >= 25 && Date.now() - x.t < 56 * DAY).length >= 8; }
+/* Hard minutes of an interval session: vigorous minutes count twice toward the weekly total. */
+function hardMin(s) {
+  if (s.type !== 'C' || s.mode !== 'int') return 0;
+  let left = (s.min || 0) * 60, hard = 0;
+  phases(s.intStep).forEach((p) => { const d = Math.min(left, p.s); if (p.k === 'hard') hard += d; left -= d; });
+  return Math.round(hard / 60);
+}
+const WALK = 15;
 function phases(step) {
   const L = LADDER[step] || LADDER[0], p = [{ n: 'Warm-up, easy', s: 600, k: 'easy' }];
   for (let i = 1; i <= L.r; i++) {
@@ -217,7 +234,7 @@ function startStrength() {
 function startCardio() {
   const lastWasInt = (done('C').slice(-1)[0] || {}).mode === 'int';
   if (away('C') > BREAK) S.set.intStep = Math.max(0, S.set.intStep - 1);
-  S.cur = { type: 'C', start: Date.now(), mode: 'easy', lastWasInt: lastWasInt, machine: S.set.machine, min: null, feel: 4,
+  S.cur = { type: 'C', start: Date.now(), mode: 'easy', lastWasInt: lastWasInt, machine: S.set.machine, min: null, feel: 5,
     timer: { on: false, at: 0, acc: 0 }, neck: lastNeck(), tingle: null };
   fillCardio(); save(); render(); window.scrollTo(0, 0); keepAwake();
 }
@@ -225,7 +242,7 @@ function fillCardio() {
   const c = S.cur, l = lastCardio(c.machine, c.mode) || (c.mode === 'int' ? lastCardio('bike', 'easy') : null) || {}, d = CARDIO_DEF[c.machine];
   if (c.machine === 'tread') { c.speed = l.speed != null ? l.speed : d.speed; c.incline = l.incline != null ? l.incline : d.incline; }
   else { c.level = l.level != null ? l.level : d.level; c.watts = l.watts != null ? l.watts : d.watts; }
-  c.feel = c.mode === 'int' ? null : 4;
+  c.feel = c.mode === 'int' ? null : 5;
 }
 function elapsed() { const t = S.cur && S.cur.timer; if (!t) return 0; return (t.acc + (t.on ? Date.now() - t.at : 0)) / 1000; }
 function finish() {
@@ -235,7 +252,7 @@ function finish() {
     out.lp = c.lp; out.ex = {}; let any = false;
     EX.forEach((ex) => {
       const sets = c.ex[ex.id].filter((x) => x.done).map((x) => ({ w: num0(x.w, 0, 0, 2000), r: Math.round(num0(x.r, 0, 0, 200)) }))
-        .filter((x) => x.r > 0 && (ex.noWeight || x.w > 0));
+        .filter((x) => x.r > 0 && (x.w > 0 || zeroOk(ex, c.lp)));
       if (sets.length) { out.ex[ex.id] = sets; any = true; }
     });
     if (!any) { if (confirm('No sets are ticked. Throw this workout away?')) { S.cur = null; S.next = nextFromHistory(); save(); stopAll(); render(); } return; }
@@ -259,7 +276,7 @@ function neckAlert() {
   if (!a) return '';
   let ti = -1; for (let i = S.sessions.length - 1; i >= 0; i--) if (S.sessions[i].tingle === true) { ti = i; break; }
   if (ti >= 0 && S.sessions.slice(ti + 1).filter((x) => x.tingle === false).length < 2) return 'You logged tingling or numbness in the arm on ' + S.sessions[ti].date + '. Skip the upper-body lifts and see a doctor or physio before the next strength day. (This note stays until two later workouts are logged with "No".)';
-  if (b && a.neck != null && b.neck != null && a.neck - b.neck >= 2) return 'Your neck/shoulder score went up from ' + b.neck + ' to ' + a.neck + '. Drop the exercise that set it off (start with face pulls). If it stays up, see a doctor or physio.';
+  if (b && a.neck != null && b.neck != null && a.neck - b.neck >= 2) return 'Your neck/shoulder score went up from ' + b.neck + ' to ' + a.neck + '. Go lighter or use a shorter range on whatever set it off, and check again tomorrow. If it keeps rising or stays up, see a doctor or physio.';
   return '';
 }
 
@@ -274,33 +291,33 @@ function neckCard() {
   return '<div class="card"><h3>Left neck / shoulder right now</h3><p class="muted">0 = nothing, 10 = worst</p>' +
     '<div class="row"><input type="range" min="0" max="10" step="1" data-bind="neck" value="' + esc(c.neck) + '"><b id="neckv" style="width:34px;text-align:right">' + esc(c.neck) + '</b></div>' +
     '<div class="row"><span class="lab">Tingling or numbness in the arm?</span><div class="seg"><button class="small ' + (c.tingle === false ? 'on' : '') + '" data-act="tingle" data-v="0">No</button><button class="small ' + (c.tingle === true ? 'on' : '') + '" data-act="tingle" data-v="1">Yes</button></div></div>' +
-    (c.tingle === true ? '<div class="warn">Stop the upper-body lifts for today. See a doctor or physio before the next strength day. If it comes with chest pressure or breathlessness, get help now.</div>' : '') + '</div>';
+    (c.tingle === true ? '<div class="warn">Stop the upper-body lifts for today. See a doctor or physio before the next strength day. New weakness, a clumsy hand, trouble walking, or bladder or bowel changes: get seen urgently. With chest pressure or unusual breathlessness: call 911.</div>' : '') + '</div>';
 }
 function viewHome() {
   const ws = weekStart(), wk = S.sessions.filter((x) => x.t >= ws);
-  const mins = wk.filter((x) => x.type === 'C').reduce((a, x) => a + (x.min || 0), 0) +
-    10 * Object.keys(S.walks).filter((d) => new Date(d + 'T12:00').getTime() >= ws).length;
+  const mins = wk.filter((x) => x.type === 'C').reduce((a, x) => a + (x.min || 0) + hardMin(x), 0) +
+    WALK * Object.keys(S.walks).filter((d) => new Date(d + 'T12:00').getTime() >= ws).length;
   const dots = [0, 1, 2, 3].map((i) => '<span class="dot ' + (i < wk.length ? 'f' : '') + '"></span>').join('');
   const nx = S.next, walked = !!S.walks[day()], al = neckAlert();
   const doneToday = S.sessions.some((x) => x.date === day());
-  let h = '<h1>Gym Log</h1><div class="dots">' + dots + '<span class="muted">' + Math.min(wk.length, 4) + ' of 4 this week · ' + mins + ' / 150 cardio min</span></div>';
+  let h = '<h1>Gym Log</h1><div class="dots">' + dots + '<span class="muted">' + Math.min(wk.length, 4) + ' of 4 this week · ' + mins + ' heart min (goal 150+)</span></div>';
   if (al) h += '<div class="warn">' + esc(al) + '</div>';
   if (!standalone() && !S.set.hideTip) h += '<div class="tip"><b>Do this before your first workout:</b> iPhone: Share → <b>Add to Home Screen</b> (Android: menu → Add to Home screen). Then always open Gym Log from that icon. The icon keeps its own log, separate from the browser tab, and it is not cleared after a week.<br><button class="small ghost" data-act="hidetip" style="margin-top:6px">Got it</button></div>';
   if (S.sessions.length >= 3 && Date.now() - S.lastBackup > 14 * DAY) h += '<div class="tip">Your log lives only on this phone. <button class="small" data-act="export">Save a backup</button></div>';
   if (S.sessions.length && away() > BREAK) h += '<div class="tip"><b>Welcome back.</b> The next strength and cardio days are lighter on purpose. Build back up over a week or two.</div>';
   if (doneToday) h += '<div class="tip">Done for today. Next up: ' + (nx === 'S' ? 'Strength' : 'Cardio') + '.</div>';
-  h += '<div class="card"><p class="muted">Next workout</p><h3>' + (nx === 'S' ? 'Strength (full body, about 45 min)' : 'Cardio (easy, ' + cardioGoal() + ' min)') + '</h3>' +
+  h += '<div class="card"><p class="muted">Next workout</p><h3>' + (nx === 'S' ? 'Strength (full body, about 45 min)' : 'Cardio (moderate, ' + cardioGoal() + ' min)') + '</h3>' +
     '<button class="big" data-act="start" data-v="' + nx + '">Start ' + (nx === 'S' ? 'strength' : 'cardio') + '</button>' +
     '<button class="ghost small" data-act="start" data-v="' + (nx === 'S' ? 'C' : 'S') + '">Do ' + (nx === 'S' ? 'cardio' : 'strength') + ' instead</button></div>';
-  h += '<div class="card ' + (walked ? 'done' : '') + '"><div class="row"><span class="lab"><b style="color:#e8ecf1">10-minute brisk walk today</b><br>Indoors counts. After a meal is best.</span><button class="' + (walked ? 'on' : '') + '" data-act="walk">' + (walked ? '✓ Done' : 'Tick') + '</button></div></div>';
+  h += '<div class="card ' + (walked ? 'done' : '') + '"><div class="row"><span class="lab"><b style="color:#e8ecf1">' + WALK + '-minute brisk walk today</b><br>Brisk = breathing faster, you can talk but not sing. Indoors counts. After a meal is a handy time.</span><button class="' + (walked ? 'on' : '') + '" data-act="walk">' + (walked ? '✓ Done' : 'Tick') + '</button></div></div>';
   if (!S.sessions.length) h += '<div class="tip">New here? Open <b>Plan</b> for the whole plan and your starting weights.</div>';
-  h += '<p class="muted">Missed a day? Just do the next one. Never two in one day.</p>';
+  h += '<p class="muted">Missed a day? Just do the next one. No catching up needed.</p>';
   return h;
 }
 function viewStrength() {
   const c = S.cur, al = neckAlert();
   let h = '<h1>Strength</h1>' + (al ? '<div class="warn">' + esc(al) + '</div>' : '') +
-    '<div class="tip">Warm up first: 5 min easy bike, then one light set of leg press and of the row (about half the weight). Stop every set with 1–3 reps left in you.<br><b>✓ logs the numbers shown.</b> Change them first if you did something else.</div>';
+    '<div class="tip">Warm up first: 5 min easy bike, then one light set of leg press and of the row (about half the weight). Stop every set with 1–3 reps left in you.<br>Arm tingling, numbness or weakness today? Skip the upper-body lifts and get it checked.<br><b>✓ logs the numbers shown.</b> Change them first if you did something else.</div>';
   EX.forEach((ex) => {
     const sets = c.ex[ex.id], all = sets.every((x) => x.done);
     h += '<div class="card ' + (all ? 'done' : '') + '"><h3>' + esc(ex.name) + '</h3><p class="muted">' + sets.length + ' sets of ' + ex.lo + '–' + ex.hi + (ex.noWeight ? ' per side' : '') +
@@ -322,16 +339,17 @@ function viewStrength() {
 function viewCardio() {
   const c = S.cur, tgt = cardioGoal(), int = c.mode === 'int';
   let h = '<h1>Cardio</h1>';
-  if (intervalsOpen()) {
-    h += '<div class="seg"><button class="' + (!int ? 'on' : '') + '" data-act="mode" data-v="easy">Easy</button><button class="' + (int ? 'on' : '') + '" data-act="mode" data-v="int">Intervals (optional)</button></div>';
-    if (c.lastWasInt) h += '<div class="tip">Your last cardio was intervals: keep today easy. Intervals once a week at most.</div>';
+  const li0 = S.sessions.slice().reverse().filter((x) => hardMin(x) > 0)[0], soon = !int && li0 && Date.now() - li0.t < 6 * DAY;
+  if (soon) h += '<div class="tip">You did intervals on ' + esc(li0.date) + '. Keep today moderate: intervals once a week at most.</div>';
+  else if (int || intervalsOpen()) {
+    h += '<div class="seg"><button class="' + (!int ? 'on' : '') + '" data-act="mode" data-v="easy">Steady</button><button class="' + (int ? 'on' : '') + '" data-act="mode" data-v="int">Intervals (optional)</button></div>';
   }
   if (!int) {
     h += '<div class="seg" style="margin-top:8px"><button class="' + (c.machine === 'tread' ? 'on' : '') + '" data-act="machine" data-v="tread">Incline walk</button><button class="' + (c.machine === 'bike' ? 'on' : '') + '" data-act="machine" data-v="bike">Bike</button></div>';
-    h += '<div class="tip">Goal today: <b>' + tgt + ' min</b>, easy. You must be able to talk in full sentences (effort 3–4 of 10). If you cannot, slow down. ' + (c.machine === 'tread' ? 'Do not hold the handrails.' : 'Pedal at 70–90 rpm.') + '</div>';
+    h += '<div class="tip">Goal today: <b>' + tgt + ' min</b>, moderate: breathing faster, you can talk but could not sing (effort 5–6 of 10). Cannot talk → slow down. Could sing → speed up or add incline. ' + (c.machine === 'tread' ? 'Do not lean on the rails: lower the speed or incline instead.' : 'Pedal at 70–90 rpm.') + '</div>';
   } else {
     const li = lastCardio('bike', 'int');
-    h += '<div class="tip">Bike only. 10 min warm-up, then the rounds, then 5 min cool-down. Hard = 7–8 of 10, only a few words at a time, never all-out. Stop for chest pressure, dizziness or pain down the arm.</div>' +
+    h += '<div class="tip">Bike only. 10 min warm-up, then the rounds, then 5 min cool-down. Hard = 7–8 of 10, only a few words at a time, never all-out. Repeat a step until it feels controlled.<br><b>Stop at once and call 911</b> for chest pressure, new pain spreading to the jaw, neck or arm, or unusual breathlessness, especially with sweating, nausea or light-headedness.</div>' +
       '<div class="row"><span class="lab">' + esc(ladderName(S.set.intStep)) + '</span><button class="small" data-act="ladder" data-v="-1">Easier</button><button class="small" data-act="ladder" data-v="1">Harder</button></div>';
     if (li && li.intStep === S.set.intStep && li.feel <= 6 && li.min >= intTotal(li.intStep) / 60 && S.set.intStep < LADDER.length - 1) h += '<div class="tip">Last time this step felt ' + fmt(li.feel) + '/10. You can tap <b>Harder</b> today.</div>';
     else if (li && li.feel >= 9) h += '<div class="tip">Last time felt ' + fmt(li.feel) + '/10: that is too hard. Lower the resistance or tap <b>Easier</b>.</div>';
@@ -346,21 +364,23 @@ function viewCardio() {
     h += '<div class="row"><span class="lab">Resistance level' + (int ? ' (hard parts)' : '') + '</span>' + num('c.level', c.level, 1, 0, 100) + '</div><div class="row"><span class="lab">Watts, if shown' + (int ? ' (hard parts)' : '') + '</span>' + num('c.watts', c.watts, 5, 0, 2000) + '</div>';
   }
   h += '<div class="row"><span class="lab">Minutes (blank = use timer)</span>' + num('c.min', c.min, 1, 0, 600) + '</div>' +
-    '<div class="row"><span class="lab">How hard it felt (1–10)</span>' + num('c.feel', c.feel, 1, 1, 10) + '</div></div>';
+    '<div class="row"><span class="lab">' + (int ? 'How hard the hard parts felt (1–10)' : 'How hard it felt (1–10)') + '</span>' + num('c.feel', c.feel, 1, 1, 10) + '</div></div>';
   h += neckCard() + '<button class="big" data-act="finish">Finish cardio</button><button class="ghost small" data-act="discard">Throw away this workout</button>';
   return h;
 }
 function viewPlan() {
   const rows = EX.map((ex) => '<tr><td>' + esc(ex.name) + '</td><td>' + (ex.main ? '2, then 3' : '2') + ' × ' + ex.lo + '–' + ex.hi + '</td><td>' +
-    (ex.noWeight ? ex.lo + ' per side' : (ex.id === 'legpress' ? '90 lb of plates (sled not counted), or 100 lb on a pin machine' : ex.start + ' lb')) + '</td></tr>').join('');
-  return '<h1>The plan</h1><p class="muted">Goals: a very healthy heart, a healthy amount of muscle, slow fat loss, and kind to the neck and shoulders. 4 gym days, about 45 min each.</p>' +
-    '<div class="card"><h3>The week</h3><ul><li><b>Strength</b>, 2 days (e.g. Mon, Thu)</li><li><b>Easy cardio</b>, 2 days (e.g. Tue, Sat)</li><li><b>10-min brisk walk</b>, every day</li></ul><p class="muted">The app goes strength → cardio → strength → cardio. A missed day just shifts.</p></div>' +
+    (ex.noWeight ? ex.lo + ' per side' : (ex.id === 'legpress' ? '90 lb of plates (sled not counted), or 100 lb on a pin machine' : ex.start + ' lb' + (ex.id === 'latraise' ? ' per hand' : ''))) + '</td></tr>').join('');
+  return '<h1>The plan</h1><p class="muted">Goals: a very healthy heart, a healthy amount of muscle, slow fat loss, and a calmer neck and shoulder. Strength days take about 40–50 min, cardio days 25–45 min.</p>' +
+    '<div class="card"><h3>The week</h3><ul><li><b>Strength</b>, 2 days (e.g. Mon, Thu)</li><li><b>Cardio</b>, 2 days (e.g. Tue, Sat)</li><li><b>' + WALK + '-min brisk walk</b>, every day</li></ul><p class="muted">The app goes strength → cardio → strength → cardio. A missed day just shifts. Leave a day between the two strength days.</p></div>' +
+    '<div class="card"><h3>Heart minutes</h3><ul><li>The health guidelines ask for <b>150–300 moderate minutes a week</b>. 150 is the floor, and more keeps helping.</li><li>Moderate = breathing faster, you can talk but could not sing (5–6 of 10).</li><li>Hard minutes (intervals) count double. The counter on the first page is an estimate.</li><li>Two cardio days plus the daily walk give about 155 min at the start and about 195 once cardio reaches 45 min.</li><li>Want more? Longer walks are the easiest way.</li></ul></div>' +
     '<div class="card"><h3>Strength day</h3><table><tr><th>Exercise</th><th>Sets × reps</th><th>First try</th></tr>' + rows + '</table>' +
-    '<ul><li>The first numbers are guesses: machines differ a lot. Set 1 is a test, then you log what you really did.</li><li>Main lifts: 2 sets for the first 4 strength days, then 3.</li><li>Stop each set with 1–3 reps left. Rest about 90 s.</li><li>All sets at the top number → next time one step heavier, aim for the bottom number.</li><li>Bad day → repeat last time. No catching up.</li><li>More than 10 days away → the app starts you one step lighter.</li></ul></div>' +
-    '<div class="card"><h3>Cardio day</h3><ul><li>Incline walk: start about <b>3.0 mph at 4%</b>, hands off the rails. Or bike: a level where you pedal 70–90 rpm (about 80 W).</li><li>Easy means you can talk in full sentences. That rule beats any number.</li><li>Start at 25 min. After every 2 sessions that reach the goal, the goal grows 5 min, up to 45.</li><li><b>Intervals</b> open after 8 cardio sessions of 20 min or more, on the bike, once a week at most, and stay optional: 6 × 1 min hard first, building to 4 × 4 min.</li></ul></div>' +
-    '<div class="card"><h3>Neck and shoulder rules</h3><ul><li>Not yet: overhead press, shrugs, upright rows, heavy carries, hard rowing machine, dumbbell deadlifts.</li><li>Pulldown to the front only. Shoulders away from the ears on everything.</li><li>Score goes up 2 or more → drop the exercise that caused it.</li><li>Pain down the arm, tingling, numbness or weakness → see a doctor or physio first.</li><li>Chest pressure, fainting or odd breathlessness → stop and get checked now.</li></ul></div>' +
-    '<div class="card"><h3>Food and sleep</h3><ul><li>Protein: about 150 g a day.</li><li>For fat loss: 300–500 kcal under what you burn, 0.5–1 lb a week.</li><li>Sleep 7–9 hours.</li><li>Once a week: weight and waist at the navel, in <b>Me</b>. Waist goal: under half your height.</li></ul></div>' +
-    '<div class="card"><h3>Later (not in the app yet)</h3><p class="muted">After about 6 weeks with a calm neck, a light dumbbell Romanian deadlift and a landmine press can be added. Ask first; not before.</p></div>' +
+    '<ul><li>The first numbers are guesses: machines differ a lot. Set 1 is a test, then you log what you really did.</li><li>Main lifts: 2 sets for the first 4 times, then 3.</li><li>Stop each set with 1–3 reps left. Rest about 90 s, longer if you need it.</li><li>All sets at the top number, clean form, no pain flare → next time one step heavier, aim for the bottom number.</li><li>Bad day → repeat last time. No catching up.</li><li>More than 10 days away → the app starts you one step lighter.</li></ul></div>' +
+    '<div class="card"><h3>Cardio day</h3><ul><li>Incline walk: try about <b>3.0 mph at 4%</b> without leaning on the rails. Or bike: a level where you pedal 70–90 rpm (about 80 W). These are examples: adjust until the talk rule fits.</li><li>The talk rule beats any number: you can talk, you could not sing.</li><li>Start at 25 min. After every 2 sessions that reach the goal, the goal grows 5 min, up to 45.</li><li><b>Intervals</b> open after 8 cardio sessions of 25 min or more within 8 weeks. They are optional, on the bike, once a week at most. Once steady cardio feels comfortable, they are the most time-efficient way to raise heart fitness: 6 × 1 min hard first, building to 4 × 4 min.</li></ul></div>' +
+    '<div class="card"><h3>Neck and shoulder</h3><ul><li><b>The pain has lasted weeks: book a doctor or physio visit</b> (student health counts). Keep moving meanwhile.</li><li>In trials with office workers (mostly women), targeted neck and shoulder strength training clearly reduced this kind of pain; general fitness training such as cycling helped much less. That is why the rows and the light lateral raises are here.</li><li>Avoid what brings on or worsens the pain. Go lighter or shorten the range first.</li><li>Not yet: overhead press, upright rows, heavy carries, hard rowing machine, dumbbell deadlifts. Light shrugs can come later, ideally with a physio’s OK.</li><li>Pulldown to the front only.</li><li>Pain down the arm, tingling, numbness or weakness → see a doctor or physio before lifting with the arms.</li><li>New weakness, a clumsy hand, trouble walking, bladder or bowel changes → get seen urgently.</li></ul></div>' +
+    '<div class="card"><h3>Stop and call 911</h3><p class="muted">Chest pressure, new pain spreading to the jaw, neck or arm during effort, fainting, or unusual breathlessness, especially with sweating, nausea or light-headedness.</p></div>' +
+    '<div class="card"><h3>Food and sleep</h3><ul><li>Protein: about 150 g a day.</li><li>For fat loss: start about 300–500 kcal a day under what you burn. Aim for an average of 0.5–1 lb a week and adjust by the trend over a few weeks. Do not cut harder: it costs muscle.</li><li>Sleep 7–9 hours.</li><li>Once a week: weight and waist, in <b>Me</b>. Waist goal: under half your height (under 35.5 in at 5′11″).</li></ul></div>' +
+    '<div class="card"><h3>Later (not in the app yet)</h3><p class="muted">When the neck is calmer, a light dumbbell Romanian deadlift and a landmine press can be added, one at a time. Ask first.</p></div>' +
     '<p class="muted">General fitness guidance, not medical advice.</p>';
 }
 function viewHistory() {
@@ -372,7 +392,7 @@ function viewHistory() {
     const top = (s) => ex.noWeight ? fmt(Math.max.apply(null, s.ex[ex.id].map((x) => x.r))) + ' reps' : fmt(Math.max.apply(null, s.ex[ex.id].map((x) => x.w))) + ' lb';
     h += '<tr><td>' + esc(ex.name) + (lp ? (S.set.legpress === 'plate' ? ' (plates)' : ' (pin)') : '') + '</td><td>' + top(all[0]) + ' → <b>' + top(all[all.length - 1]) + '</b></td></tr>';
   });
-  const cs = done('C').filter((x) => x.mode !== 'int'); if (cs.length) h += '<tr><td>Easy cardio</td><td>' + fmt(cs[0].min) + ' min → <b>' + fmt(cs[cs.length - 1].min) + ' min</b></td></tr>';
+  const cs = done('C').filter((x) => x.mode !== 'int'); if (cs.length) h += '<tr><td>Steady cardio</td><td>' + fmt(cs[0].min) + ' min → <b>' + fmt(cs[cs.length - 1].min) + ' min</b></td></tr>';
   h += '</table></div>';
   for (let i = S.sessions.length - 1; i >= Math.max(0, S.sessions.length - 60); i--) {
     const s = S.sessions[i];
@@ -393,7 +413,7 @@ let ci = null;
 function viewMe() {
   const last = S.checkins[S.checkins.length - 1] || {};
   if (!ci) ci = { lb: last.lb || null, waist: last.waist || null };
-  let h = '<h1>Me</h1><div class="card"><h3>Weekly check-in</h3><p class="muted">Same morning each week. Waist at the navel.</p>' +
+  let h = '<h1>Me</h1><div class="card"><h3>Weekly check-in</h3><p class="muted">Same morning each week. Waist: tape level, midway between your lowest rib and the top of your hip bone, after breathing out normally.</p>' +
     '<div class="row"><span class="lab">Weight (lb)</span>' + num('ci.lb', ci.lb, 0.5, 0, 1500) + '</div>' +
     '<div class="row"><span class="lab">Waist (in)</span>' + num('ci.waist', ci.waist, 0.25, 0, 120) + '</div>' +
     '<button class="big" data-act="checkin">Save check-in</button>';
