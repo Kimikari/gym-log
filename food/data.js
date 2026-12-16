@@ -118,7 +118,7 @@ const DAILY = {
   f: { kcal: 0, k: 2600, ca: 1000, mg: 310, fe: 18, vk: 90, ch: 425, o3: 250, f: 25, p: 0, na: 2300 }
 };
 
-const HEAT = 'Lid on loosely, 1 Tbsp water over the rice. High 2 min, stir, then 1 to 1½ min more, until everything is steaming hot all through (165°F): the frozen vegetables in the box get cooked here.';
+const HEAT = 'Lid on loosely, 1 Tbsp water over the rice. High 2 min, stir, 1 to 1½ min more, until steaming hot all through (165°F).';
 const FROZEN = 'Forgot to thaw? Half power 5 min, stir, then high 2–3 min, until steaming hot all through (165°F).';
 const BASE = [['rice', 120, '¾ cup cooked'], ['edamame', 100, '⅔ cup'], ['broccoli', 120, '1 heaped cup, frozen']];
 const EGGNOTE = 'Jammy eggs: eat within 3 days, kept cold. The official advice is to cook eggs firm (12 min); firm eggs keep a week in the shell, so you can cook the whole week on Sunday that way.';

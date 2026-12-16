@@ -212,3 +212,15 @@ WEEKS.push(
       ['0:30', 'Cakes into the air fryer. Onion, garlic and collards into the pea pot, lid on 25 min.'], ['0:45', 'Ranchero base: onion, spices, tomatoes, beans. Toast the pumpkin seeds and the panko crumb.'],
       ['1:00', 'Peas and spinach into the dal; cool 10 min, then the yogurt. Spinach into the ranchero base.'], ['1:10', 'Boxes. Chai oat jars.'], ['1:30', 'Label: fridge or freezer.']] }
 );
+
+/* Picture and cuisine for each meal: [emoji, cuisine]. */
+const META = {
+  w1b1: ['🥚', 'Hong Kong'], w1b2: ['🍅', 'Hong Kong'], w1l1: ['🍗', 'Hainan'], w1l2: ['🍖', 'Cantonese'],
+  w2b1: ['🥣', 'Taiwan'], w2b2: ['🍲', 'Cantonese'], w2l1: ['🍚', 'Taiwan'], w2l2: ['🥩', 'Taiwan'],
+  w3b1: ['🥭', 'Thai'], w3b2: ['🍠', 'Simple'], w3l1: ['🍣', 'Thai'], w3l2: ['🍛', 'Malaysian'],
+  w4b1: ['🍏', 'Swiss'], w4b2: ['🥔', 'Spanish'], w4l1: ['🥙', 'Levant'], w4l2: ['🧆', 'Spanish'],
+  w5b1: ['🍌', 'Japanese'], w5b2: ['🍱', 'Japanese'], w5l1: ['🍛', 'Japanese'], w5l2: ['🥢', 'Korean'],
+  w6b1: ['☕', 'Italian'], w6b2: ['🍳', 'Italian'], w6l1: ['🍝', 'Italian'], w6l2: ['🥩', 'French'],
+  w7b1: ['🌶️', 'Sichuan'], w7b2: ['🍮', 'Cantonese'], w7l1: ['🔥', 'Sichuan'], w7l2: ['🥬', 'Shanghai'],
+  w8b1: ['🍵', 'Indian'], w8b2: ['🥑', 'Mexican'], w8l1: ['🥘', 'Indian'], w8l2: ['🐟', 'Southern US']
+};
