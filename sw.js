@@ -1,6 +1,6 @@
 /* Offline copy of the page: serve the saved copy at once, refresh it in the background.
    Only this app's own files and caches are touched (other pages share this GitHub Pages origin). */
-const C = 'gymlog-v8';
+const C = 'gymlog-v9';
 const BASE = new URL('./', self.location).href;
 const FILES = ['', 'index.html', 'content.js', 'app.js', 'style.css', 'manifest.json', 'icon.png'].map((f) => BASE + f);
 self.addEventListener('install', (e) => {

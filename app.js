@@ -15,6 +15,8 @@ const EX = [
     cue: 'Pull the bar to the upper chest, never behind the neck. Lean back only a little. Do not shrug toward the ears.' },
   { id: 'latraise', name: 'Lateral raise (light dumbbells)', start: 5, step: 2.5, lo: 8, hi: 15,
     cue: 'Stand tall, a light dumbbell in each hand. Raise the arms out to the sides and a little forward, up to shoulder height or lower if it pinches, thumbs slightly up, then lower slowly. No swinging, no shrugging toward the ears. Weight is per hand. Go lighter or skip it if it makes the pain worse.' },
+  { id: 'pallof', name: 'Cable core press (Pallof press)', start: 10, step: 5, lo: 8, hi: 12, side: true,
+    cue: 'Set a cable handle at chest height. Stand side-on to the machine, one or two steps away so the weight lifts off the stack, feet shoulder-width, knees soft, both hands holding the handle against your chest. Press it straight out in front of you, hold 2 seconds without letting the cable turn you, bring it back. Do all the reps, then turn around and do the other side. Keep breathing the whole time: out as you press, never hold your breath. Shoulders relaxed, no shrugging. You should feel the belly and the sides working, not the neck. If the neck or left shoulder hurts, press only halfway out or go lighter. Reps are per side: if one side gets fewer, log the lower number.' },
   { id: 'deadbug', name: 'Dead bug', noWeight: true, lo: 6, hi: 10,
     cue: 'On your back, lower opposite arm and leg slowly (3 seconds). Reps are per side. Lower back stays on the floor.' },
   { id: 'hipthrust', name: 'Glute bridge or hip-thrust machine', start: 0, step: 10, lo: 8, hi: 12, zero: true,
@@ -33,11 +35,11 @@ const EX = [
 const EXID = {}; EX.forEach((e) => { EXID[e.id] = e; });
 /* Workouts: [exercise, sets]. A lift new to you runs at 2 sets for its first 4 times. */
 const TPL = {
-  F: { name: 'Full body', ex: [['legpress', 3], ['row', 3], ['press', 3], ['curl', 2], ['pulldown', 2], ['latraise', 2], ['deadbug', 2]] },
-  A: { name: 'Full body A', ex: [['legpress', 3], ['row', 3], ['press', 3], ['curl', 3], ['pulldown', 2], ['latraise', 2], ['deadbug', 2]] },
-  B: { name: 'Full body B', ex: [['legpress', 3], ['press', 3], ['pulldown', 3], ['hipthrust', 3], ['row', 2], ['calf', 2], ['deadbug', 2]] },
+  F: { name: 'Full body', ex: [['legpress', 3], ['row', 3], ['press', 3], ['curl', 2], ['pulldown', 2], ['latraise', 2], ['pallof', 2]] },
+  A: { name: 'Full body A', ex: [['legpress', 3], ['row', 3], ['press', 3], ['curl', 3], ['pulldown', 2], ['latraise', 2], ['pallof', 2]] },
+  B: { name: 'Full body B', ex: [['legpress', 3], ['press', 3], ['pulldown', 3], ['hipthrust', 3], ['row', 2], ['calf', 2], ['pallof', 2]] },
   U: { name: 'Upper body', ex: [['press', 3], ['row', 3], ['pulldown', 3], ['press2', 2], ['latraise', 2], ['bicep', 2], ['tricep', 2]] },
-  L: { name: 'Lower body', ex: [['legpress', 3], ['hipthrust', 3], ['curl', 3], ['legext', 2], ['calf', 3], ['deadbug', 2]] }
+  L: { name: 'Lower body', ex: [['legpress', 3], ['hipthrust', 3], ['curl', 3], ['legext', 2], ['calf', 3], ['pallof', 2]] }
 };
 const LEVELS = {
   1: { name: 'Level 1 · Foundation', per: 4, cap: 45, walk: 15, week: '2 strength days, 2 cardio days' },
@@ -403,11 +405,11 @@ function viewStrength() {
     '<div class="tip">Warm up first: 5 min easy bike, then one light set of the first two lifts (about half the weight). Stop every set with 1–3 reps left in you.<br><b>Breathe out as you push or pull. Never hold your breath</b>: that spikes blood pressure. Get up slowly after each lift; dizzy means sit down.<br>Arm tingling, numbness or weakness today? Skip the upper-body lifts and get it checked.<br><b>✓ logs the numbers shown.</b> Change them first if you did something else.</div>';
   tplEx(c.tpl).forEach((ex) => {
     const sets = c.ex[ex.id], all = sets.every((x) => x.done);
-    h += '<div class="card ' + (all ? 'done' : '') + '"><h3>' + esc(ex.name) + '</h3><p class="muted">' + sets.length + ' sets of ' + ex.lo + '–' + ex.hi + (ex.noWeight ? ' per side' : '') +
+    h += '<div class="card ' + (all ? 'done' : '') + '"><h3>' + esc(ex.name) + '</h3><p class="muted">' + sets.length + ' sets of ' + ex.lo + '–' + ex.hi + (ex.noWeight || ex.side ? ' per side' : '') +
       (ex.id === 'legpress' ? ' · ' + (c.lp === 'plate' ? 'plates added, sled not counted' : 'pin machine') : '') + '</p>' +
       '<div class="tip">' + esc(c.tips[ex.id]) + '</div>';
     sets.forEach((st, i) => {
-      h += '<div class="set ' + (st.done ? 'done' : '') + '"><div class="cap">Set ' + (i + 1) + (ex.noWeight ? ' · reps per side' : ' · lb × reps') + '</div><div class="row">' +
+      h += '<div class="set ' + (st.done ? 'done' : '') + '"><div class="cap">Set ' + (i + 1) + (ex.noWeight ? ' · reps per side' : ex.side ? ' · lb × reps per side' : ' · lb × reps') + '</div><div class="row">' +
         (ex.noWeight ? '' : num('ex.' + ex.id + '.' + i + '.w', st.w, stepOf(ex), 0, 2000)) +
         num('ex.' + ex.id + '.' + i + '.r', st.r, 1, 0, 200) +
         '<button class="ok" data-act="done" data-ex="' + ex.id + '" data-i="' + i + '" aria-label="set done">✓</button></div></div>';
@@ -454,7 +456,7 @@ function viewCardio() {
 function tplTable(k) {
   return '<p><b>' + tplOf(k).name + '</b></p><table><tr><th>Exercise</th><th>Sets × reps</th><th>First try</th></tr>' + tplOf(k).ex.map((p) => {
     const ex = EXID[p[0]];
-    return '<tr><td>' + esc(ex.name) + '</td><td>' + p[1] + ' × ' + ex.lo + '–' + ex.hi + '</td><td>' +
+    return '<tr><td>' + esc(ex.name) + '</td><td>' + p[1] + ' × ' + ex.lo + '–' + ex.hi + (ex.side ? ' per side' : '') + '</td><td>' +
       (ex.noWeight ? ex.lo + ' per side' : ex.id === 'legpress' ? '90 lb of plates (sled not counted), or 100 lb on a pin machine' : ex.zero ? 'body weight' : ex.start + ' lb' + (ex.id === 'latraise' ? ' per hand' : '')) + '</td></tr>';
   }).join('') + '</table>';
 }
@@ -496,7 +498,7 @@ function viewHistory() {
     h += '<div class="card"><div class="row"><h3 style="flex:1">' + esc(s.date) + ' · ' + (s.type === 'S' ? 'Strength' : (s.mode === 'int' ? 'Intervals' : 'Cardio')) + '</h3><button class="ghost small" data-act="del" data-i="' + i + '">Delete</button></div>';
     if (s.type === 'S') {
       h += EX.filter((ex) => s.ex[ex.id]).map((ex) => '<p class="muted">' + esc(ex.id === 'row' ? 'Row' : ex.name) + (ex.id === 'legpress' ? (s.lp === 'stack' ? ' (pin)' : ' (plates)') : '') + ': ' + (ex.noWeight ? s.ex[ex.id].map((x) => fmt(x.r)).join(', ') + ' per side'
-        : s.ex[ex.id].map((x) => fmt(x.w) + '×' + fmt(x.r)).join(', ')) + '</p>').join('');
+        : s.ex[ex.id].map((x) => fmt(x.w) + '×' + fmt(x.r)).join(', ') + (ex.side ? ' per side' : '')) + '</p>').join('');
     } else {
       h += '<p class="muted">' + fmt(s.min) + ' min · ' + (s.machine === 'tread' ? fmt(s.speed) + ' mph at ' + fmt(s.incline) + '%' : 'bike level ' + fmt(s.level) + (s.watts ? ', ' + fmt(s.watts) + ' W' : '')) +
         (s.mode === 'int' ? ' · ' + esc(ladderName(s.intStep)) : '') + ' · felt ' + fmt(s.feel) + '/10</p>';
