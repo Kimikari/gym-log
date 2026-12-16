@@ -393,7 +393,7 @@ function viewHome() {
     '<button class="ghost small" data-act="start" data-v="' + (nx === 'S' ? 'C' : 'S') + '">Do ' + (nx === 'S' ? 'cardio' : 'strength') + ' instead</button></div>';
   h += '<div class="card ' + (walked ? 'done' : '') + '"><div class="row"><span class="lab"><b style="color:#e8ecf1">' + walkMin() + '-minute brisk walk today</b><br>Best right after lunch or dinner: it lowers the blood sugar rise. Brisk = you can talk but not sing. Indoors counts.</span><button class="' + (walked ? 'on' : '') + '" data-act="walk">' + (walked ? '✓ Done' : 'Tick') + '</button></div></div>';
   h += foodToday();
-  if (!S.sessions.length) h += '<div class="tip">New here? Open <b>Plan</b> for the training plan, <b>Food</b> for breakfast and lunch, <b>Goals</b> for your numbers.</div>';
+  if (!S.sessions.length) h += '<div class="tip">New here? Open <b>Plan</b> for the training plan, <b>Goals</b> for your numbers, and the <b>Meal Prep</b> app for breakfast and lunch.</div>';
   h += '<p class="muted">Missed a day? Just do the next one. No catching up needed.</p>';
   return h;
 }
@@ -476,7 +476,7 @@ function viewPlan() {
     '<div class="card"><h3>Blood pressure and blood sugar rules</h3><ul><li>Take your pills exactly as prescribed. Never change or skip one because of this plan. As you lose weight your doctor may lower a dose: that is their call.</li><li>Resting blood pressure 180/110 or higher: no training that day, call your doctor.</li><li>Dizzy or light-headed: stop, sit, drink water. Tell your doctor if it keeps happening.</li><li>Shaky, sweaty or confused: stop and take 15 g of fast sugar (½ cup juice or 4 glucose tablets), wait 15 min. Metformin alone rarely causes this, so tell your doctor if it happens.</li><li>Drink water before and after training. Dress warm in the Chicago cold: cold raises blood pressure.</li></ul></div>' +
     '<div class="card"><h3>Neck and shoulder</h3><ul><li><b>The pain has lasted weeks: book a doctor or physio visit</b> (student health counts). Keep moving meanwhile.</li><li>In trials with office workers (mostly women), targeted neck and shoulder strength training clearly reduced this kind of pain; general fitness training such as cycling helped much less. That is why the rows and the light lateral raises are here.</li><li>Avoid what brings on or worsens the pain. Go lighter or shorten the range first.</li><li>Not yet: overhead press, upright rows, heavy carries, hard rowing machine, barbell squats and deadlifts. Free weights come after a doctor or physio has cleared the neck.</li><li>Pulldown to the front only.</li><li>Pain down the arm, tingling, numbness or weakness → see a doctor or physio before lifting with the arms.</li><li>New weakness, a clumsy hand, trouble walking, bladder or bowel changes → get seen urgently.</li></ul></div>' +
     '<div class="card"><h3>Stop and call 911</h3><p class="muted">Chest pressure, new pain spreading to the jaw, neck or arm during effort, fainting, or unusual breathlessness, especially with sweating, nausea or light-headedness.</p></div>' +
-    '<div class="card"><h3>Food and sleep</h3><ul><li>Breakfast and lunch are planned in <b>Food</b>.</li><li>Protein 130–150 g a day, about 2,400 kcal for slow fat loss.</li><li>Aim for an average of 0.5–1 lb a week and adjust by the trend over a few weeks. Do not cut harder: it costs muscle.</li><li>Sleep 7–9 hours.</li><li>Once a week: weight and waist, in <b>Me</b>. Your numbers and tests are in <b>Goals</b>.</li></ul></div>' +
+    '<div class="card"><h3>Food and sleep</h3><ul><li>Breakfast and lunch are planned in the <a href="food/">Meal Prep</a> app.</li><li>Protein 130–150 g a day, about 2,400 kcal for slow fat loss.</li><li>Aim for an average of 0.5–1 lb a week and adjust by the trend over a few weeks. Do not cut harder: it costs muscle.</li><li>Sleep 7–9 hours.</li><li>Once a week: weight and waist, in <b>Me</b>. Your numbers and tests are in <b>Goals</b>.</li></ul></div>' +
     '<p class="muted">General fitness guidance, not medical advice.</p>';
   return h;
 }
@@ -532,7 +532,6 @@ function render() {
   if (tab === 'today') h = S.cur ? (S.cur.type === 'S' ? viewStrength() : viewCardio()) : viewHome();
   else if (tab === 'plan') h = viewPlan();
   else if (tab === 'history') h = viewHistory();
-  else if (tab === 'food') h = viewFood();
   else if (tab === 'goals') h = viewGoals();
   else h = viewMe();
   $('#app').innerHTML = h;

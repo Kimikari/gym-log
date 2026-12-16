@@ -61,3 +61,4 @@ ol{padding-left:20px;margin:6px 0}ol li{margin:6px 0}
 details.card summary{cursor:pointer;min-height:30px}
 summary{cursor:pointer}
 .card table{margin-top:8px}
+a.btn{display:inline-block;background:#2f6fed;color:#fff;border-radius:12px;padding:11px 16px;margin:6px 0;font-weight:700;text-decoration:none}
