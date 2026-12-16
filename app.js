@@ -5,8 +5,8 @@ const KEY = 'gymlog.v1';
 const EX = [
   { id: 'legpress', name: 'Leg press', step: 10, lo: 8, hi: 12,
     cue: 'Feet shoulder-width. Lower until knees are about 90°. Hips and lower back stay on the pad. Do not lock the knees hard at the top.' },
-  { id: 'row', name: 'Chest-supported row (machine)', start: 50, step: 5, lo: 8, hi: 12,
-    cue: 'Chest on the pad. Pull the elbows back and squeeze the shoulder blades together. Do not shrug toward the ears.' },
+  { id: 'row', name: 'Seated cable row', start: 50, step: 5, lo: 8, hi: 12,
+    cue: 'Sit down first, then take the handle. Sit tall, chin level, eyes straight ahead, feet on the plate, knees a little bent, close-grip (V) handle. Pull the handle to your belly button, elbows close to your sides, and squeeze the shoulder blades together. Let the arms go long again without rounding the back. Keep the body still: no rocking back to move the weight, no shrugging toward the ears. Breathe out as you pull. Cable row taken? Do the next exercise first and come back to it.' },
   { id: 'press', name: 'Machine chest press', start: 40, step: 5, lo: 8, hi: 12,
     cue: 'Handles at mid-chest height. Shoulder blades back. No shrugging.' },
   { id: 'curl', name: 'Seated leg curl', start: 40, step: 5, lo: 8, hi: 12,
@@ -487,7 +487,7 @@ function viewHistory() {
     const lp = ex.id === 'legpress';
     const all = S.sessions.filter((s) => s.type === 'S' && s.ex[ex.id] && (!lp || s.lp === S.set.legpress)); if (!all.length) return;
     const top = (s) => ex.noWeight ? fmt(Math.max.apply(null, s.ex[ex.id].map((x) => x.r))) + ' reps' : fmt(Math.max.apply(null, s.ex[ex.id].map((x) => x.w))) + ' lb';
-    h += '<tr><td>' + esc(ex.name) + (lp ? (S.set.legpress === 'plate' ? ' (plates)' : ' (pin)') : '') + '</td><td>' + top(all[0]) + ' → <b>' + top(all[all.length - 1]) + '</b></td></tr>';
+    h += '<tr><td>' + esc(ex.id === 'row' ? 'Row' : ex.name) + (lp ? (S.set.legpress === 'plate' ? ' (plates)' : ' (pin)') : '') + '</td><td>' + top(all[0]) + ' → <b>' + top(all[all.length - 1]) + '</b></td></tr>';
   });
   const cs = done('C').filter((x) => x.mode !== 'int'); if (cs.length) h += '<tr><td>Steady cardio</td><td>' + fmt(cs[0].min) + ' min → <b>' + fmt(cs[cs.length - 1].min) + ' min</b></td></tr>';
   h += '</table></div>';
@@ -495,7 +495,7 @@ function viewHistory() {
     const s = S.sessions[i];
     h += '<div class="card"><div class="row"><h3 style="flex:1">' + esc(s.date) + ' · ' + (s.type === 'S' ? 'Strength' : (s.mode === 'int' ? 'Intervals' : 'Cardio')) + '</h3><button class="ghost small" data-act="del" data-i="' + i + '">Delete</button></div>';
     if (s.type === 'S') {
-      h += EX.filter((ex) => s.ex[ex.id]).map((ex) => '<p class="muted">' + esc(ex.name) + (ex.id === 'legpress' ? (s.lp === 'stack' ? ' (pin)' : ' (plates)') : '') + ': ' + (ex.noWeight ? s.ex[ex.id].map((x) => fmt(x.r)).join(', ') + ' per side'
+      h += EX.filter((ex) => s.ex[ex.id]).map((ex) => '<p class="muted">' + esc(ex.id === 'row' ? 'Row' : ex.name) + (ex.id === 'legpress' ? (s.lp === 'stack' ? ' (pin)' : ' (plates)') : '') + ': ' + (ex.noWeight ? s.ex[ex.id].map((x) => fmt(x.r)).join(', ') + ' per side'
         : s.ex[ex.id].map((x) => fmt(x.w) + '×' + fmt(x.r)).join(', ')) + '</p>').join('');
     } else {
       h += '<p class="muted">' + fmt(s.min) + ' min · ' + (s.machine === 'tread' ? fmt(s.speed) + ' mph at ' + fmt(s.incline) + '%' : 'bike level ' + fmt(s.level) + (s.watts ? ', ' + fmt(s.watts) + ' W' : '')) +
