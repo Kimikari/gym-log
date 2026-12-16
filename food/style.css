@@ -23,7 +23,7 @@ button.on{background:#3d9a55;color:#fff}
 .row{display:flex;gap:8px;margin:8px 0}.row button{flex:1;font-size:15px;padding:0 6px}
 .seg{display:flex;gap:6px;margin:8px 0}.seg button{flex:1;padding:0 4px;font-size:15px}
 #tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:#141a13;border-top:1px solid #2a3327;padding-bottom:env(safe-area-inset-bottom)}
-#tabs button{flex:1;background:none;border-radius:0;min-height:54px;color:#9aa694;font-size:14px;padding:0 2px}
+#tabs button{flex:1 1 0;min-width:0;background:none;border-radius:0;min-height:54px;color:#9aa694;font-size:13px;padding:0 1px}
 #tabs button.on{color:#fff;font-weight:700;background:none;box-shadow:inset 0 3px 0 #3d9a55}
 table{width:100%;border-collapse:collapse;font-size:14px}
 td,th{text-align:left;padding:6px 4px;border-bottom:1px solid #2a3327;vertical-align:top}
@@ -51,3 +51,21 @@ textarea{width:100%;background:#10140f;color:inherit;border:1px solid #3a4636;bo
 .item .price{flex:none;color:#d6dfd0;font-variant-numeric:tabular-nums}
 .item.got b{text-decoration:line-through;color:#7d8a77}
 .item.got .price{visibility:hidden}
+.seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 0 20%}
+.wk{display:flex;align-items:center;gap:8px;margin:8px 0}
+.wk div{flex:1;text-align:center;min-width:0}
+.wk button{width:52px;flex:none;font-size:24px;padding:0}
+button[disabled]{opacity:.3}
+.bar{margin:9px 0}
+.bl{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#d6dfd0;flex-wrap:wrap}
+.bl span:last-child{color:#9aa694}
+.bl b{color:#eaefe6}
+.bt{display:flex;height:10px;background:#262e23;border-radius:5px;overflow:hidden;margin-top:3px}
+.bt i{display:block;height:100%;background:#3d9a55}
+.bt i.pill{background:#4a8fe0}
+.bt i.na{background:#b7791f}
+.opt{display:block;width:100%;text-align:left;min-height:0;padding:9px 12px;margin:6px 0;line-height:1.35}
+.opt span{font-size:13px;color:#9aa694}
+.opt.on span{color:#e6f5ea}
+.card.pick{border-color:#b7791f}
+.card td:first-child{padding-right:8px}

@@ -1,9 +1,9 @@
 /* Offline copy of the page. All files of one release are saved together and served from that copy, so versions never mix.
    CHANGE THE NAME BELOW ON EVERY RELEASE: that is what makes phones fetch the new files.
    Only this app's own files and caches are touched (other pages share this GitHub Pages origin). */
-const C = 'mealprep-v2';
+const C = 'mealprep-v3';
 const BASE = new URL('./', self.location).href;
-const FILES = ['', 'index.html', 'data.js', 'app.js', 'style.css', 'manifest.json', 'icon.png'].map((f) => BASE + f);
+const FILES = ['', 'index.html', 'data.js', 'meals.js', 'meals2.js', 'app.js', 'style.css', 'manifest.json', 'icon.png'].map((f) => BASE + f);
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(C).then((c) => c.addAll(FILES.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
