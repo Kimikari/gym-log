@@ -146,3 +146,4 @@ h3+.item,p+.item,summary+.item{border-top:0}
 #tabs button.on{color:var(--acc)}
 #tabs .badge{position:absolute;top:6px;left:50%;margin-left:8px;min-width:18px;height:18px;border-radius:9px;background:var(--acc);color:var(--onacc);font-size:11px;font-style:normal;line-height:18px;padding:0 5px}
 #tabs .badge[hidden]{display:none}
+button.wide{display:block;width:100%;margin:8px 0}

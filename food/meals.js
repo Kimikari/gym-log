@@ -177,7 +177,7 @@ Object.assign(MEALS, {
     ing: [['rice', 100, '⅔ cup cooked'], ['edamame', 100, '⅔ cup'], ['broccoli', 120, '1 heaped cup, frozen'], ['turkey', 140, '5 oz raw'], ['panko', 8, '2 Tbsp'], ['yogurt', 15, '1 Tbsp'], ['salt', 0.25, 'a pinch'], ['olive', 3, '⅔ tsp'], ['onion', 30, '¼ onion'], ['pepper', 60, '½ pepper'], ['garlic', 5, '1½ cloves'], ['cantom', 137, '⅓ can'], ['sherryv', 3, '½ tsp'], ['parsley', 4, '']],
     also: [], spice: ['paprika', 'cumin', 'pepper'],
     prep: ['Mash {24 g} panko with {45 g} yogurt and {1 Tbsp} water. Mix into {420 g} turkey with {2 cloves} garlic, grated, {1 tsp} smoked paprika, {0.5 tsp} cumin, parsley, {0.75 g salt}. Do not overwork. 5 balls per portion, with wet hands.',
-      'Air fryer 400°F, 7–8 min, until browned.', 'Sauce: {2 tsp} olive oil, {90 g} diced onion and {180 g} diced red pepper 5 min, {3 cloves} garlic, {1.5 tsp} smoked paprika 30 s, {1 can} diced tomatoes (14.5 oz), {0.25 cup} water. Simmer 10 min.', 'Meatballs into the sauce, lid on, 10 min, to 165°F.'],
+      'Air fryer 400°F, 7–8 min, until browned.', 'Sauce: {2 tsp} olive oil, {90 g} diced onion and {180 g} diced red pepper 5 min, {3 cloves} garlic, {1.5 tsp} smoked paprika 30 s, {411 g} canned diced tomatoes (a 14.5 oz can is 411 g), {0.25 cup} water. Simmer 10 min.', 'Meatballs into the sauce, lid on, 10 min, to 165°F.'],
     pack: '{3 boxes}: 5 meatballs and sauce on rice, frozen edamame and frozen broccoli. Tuesday in the fridge, the rest in the freezer.',
     eat: ['Thawed overnight: ' + HEAT, '½ tsp sherry vinegar and parsley on top.'],
     keeps: 'Fridge 4 days, freezer 3 months.', freeze: true,

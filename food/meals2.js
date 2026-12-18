@@ -142,7 +142,7 @@ Object.assign(MEALS, {
     also: [], spice: ['whitepepper', 'chilicrisp'],
     prep: ['Soak {3 mushrooms} dried shiitake in {250 ml} hot water 20 min. Slice thin, keep the water.',
       'Mash {24 g} panko with {3 Tbsp} water, 5 min. Chop {390 g} trimmed pork shoulder by hand, or pulse it 8 times in a food processor, into rice-size bits, not a paste.',
-      'Mix pork, panko, {1 egg}, {15 g} grated ginger, {30 g} scallion, {2.5 tsp} less-sodium soy, {1 Tbsp} Shaoxing, {0.3 g salt} and white pepper. Stir hard in one direction 1 min until sticky. Wet hands: 2 balls per portion, about 90 g each.',
+      'Mix pork, panko, {1 beaten eggs}, {15 g} grated ginger, {30 g} scallion, {2.5 tsp} less-sodium soy, {1 Tbsp} Shaoxing, {0.3 g salt} and white pepper. Stir hard in one direction 1 min until sticky. Wet hands: 2 balls per portion, about 90 g each.',
       'Brown the balls in {1.5 tsp} oil, 2 min a side, in a lidded pot. Take them out. {750 g} chopped napa and the shiitake into the pot, balls on top, shiitake water plus water to make {600 ml}. Lid on, bare simmer 30 min, until the balls are 160°F inside.'],
     pack: '{3 boxes} of ⅔ cup rice with ¾ cup frozen edamame. {3 tubs}: 2 meatballs, napa and broth. Tuesday in the fridge, the others in the freezer.',
     eat: ['Rice box: lid on loosely, 1 Tbsp water, high 2 min, stir, 1 min more, until steaming.', 'Tub, lid loose: high 3 min, stir, 1½ min more, until steaming hot all through (165°F). Pour over the rice. White pepper, a little chili crisp.'],
@@ -187,7 +187,7 @@ Object.assign(MEALS, {
     also: [], spice: ['paprika', 'chili', 'pepper', 'bay'],
     prep: ['Peas: {90 g} dry black-eyed peas (no soaking) in {700 ml} water with 1 bay leaf, simmer 40 min.',
       'Greens: cook {90 g} diced onion and {3 cloves} garlic in {2 tsp} olive oil 4 min. Add to the peas with {450 g} collard leaves, stems off, chopped, {1 tsp} smoked paprika, chili flakes and {0.75 tsp} sugar. Lid on, 25 min, until silky. Off the heat: {2 tsp} sherry vinegar, {1.4 g salt}.',
-      'Cakes: drain {2 cans} of no-salt-added salmon (6 oz each), flake finely. Soak {30 g} panko in {45 g} yogurt 5 min. Mix with the salmon, {1 egg}, {15 g} scallion, zest of {0.5 lemon}, {1 tsp} smoked paprika, pepper. 2 cakes per portion. Chill 15 min. Brush with {1 tsp} olive oil, air fryer 400°F, 10 min, turning once.',
+      'Cakes: drain {2 cans} of no-salt-added salmon (6 oz each), flake finely. Soak {30 g} panko in {45 g} yogurt 5 min. Mix with the salmon, {1 beaten eggs}, {15 g} scallion, zest of {0.5 lemon}, {1 tsp} smoked paprika, pepper. 2 cakes per portion. Chill 15 min. Brush with {1 tsp} olive oil, air fryer 400°F, 10 min, turning once.',
       'Crumb: toast {15 g} panko in a dry pan with {0.5 tsp} olive oil until golden. Cool, into a small jar.'],
     pack: '{3 boxes}: ⅔ cup rice, peas and greens on top, 2 cakes on the side. Crumb in its jar. Tuesday in the fridge, the others in the freezer.',
     eat: ['Thawed overnight: lid on loosely, 1 Tbsp water, high 3 min, stir the greens, 1 min more, until the cakes are hot all through (165°F).', 'Stir 3 Tbsp yogurt with lemon juice and chopped scallion, onto the cakes. Toasted crumb over everything.'],
@@ -223,4 +223,10 @@ const META = {
   w6b1: ['☕', 'Italian'], w6b2: ['🍳', 'Italian'], w6l1: ['🍝', 'Italian'], w6l2: ['🥩', 'French'],
   w7b1: ['🌶️', 'Sichuan'], w7b2: ['🍮', 'Cantonese'], w7l1: ['🔥', 'Sichuan'], w7l2: ['🥬', 'Shanghai'],
   w8b1: ['🍵', 'Indian'], w8b2: ['🥑', 'Mexican'], w8l1: ['🥘', 'Indian'], w8l2: ['🐟', 'Southern US']
+};
+
+/* Weeks picked by hand (told to Genos in chat), by the date of the Monday. They replace the planned meals of that week;
+   whatever is then changed in the app itself still wins. A lunch may sit in either lunch slot (see slotsFor in app.js). */
+const PICKS = {
+  '2026-12-21': { b1: 'w1b1', b2: 'w4b2', l1: 'w5l1', l2: 'w6l1' }
 };

@@ -37,6 +37,16 @@ function load() {
   return s;
 }
 let S = load();
+/* A week picked by hand replaces what was tapped together for that week before; later changes in the app stay. */
+function applyPicks() {
+  if (!S.seenPicks || typeof S.seenPicks !== 'object') S.seenPicks = {};
+  Object.keys(HAND).forEach((iso) => {
+    const sig = JSON.stringify(HAND[iso]), p = iso.split('-');
+    if (S.seenPicks[iso] === sig) return;
+    delete S.sched[Math.round((Date.UTC(+p[0], +p[1] - 1, +p[2]) / DAYMS - S.anchor) / 7)];
+    S.seenPicks[iso] = sig;
+  });
+}
 let saveFailed = false;
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); saveFailed = false; } catch (e) { saveFailed = true; } }
 save();
@@ -60,38 +70,70 @@ const typeOf = (id) => MEALS[id].kind + MEALS[id].n;
 /* Two lunches that only work together (fresh salmon early in the week, the other one after). */
 const PAIRWEEK = WEEKS.findIndex((w) => MEALS[w.l1].pin);
 const isPair = (id) => !!(MEALS[id] && MEALS[id].pin);
+/* The slot a meal was written for. */
 const slotOf = (id) => (isPair(id) ? (WEEKS[PAIRWEEK].l1 === id ? 'l1' : 'l2') : { B4: 'b1', B3: 'b2', L4: 'l1', L3: 'l2' }[typeOf(id)]);
-const fits = (slot, id) => !!MEALS[id] && slotOf(id) === slot;
+/* The slots a meal can take. A lunch works as the 4-day or the 3-day one (the amounts follow the days),
+   except one with a Thursday-night job, which is timed for the 4-day rhythm. */
+function slotsFor(id) {
+  const m = MEALS[id];
+  if (!m) return [];
+  const own = slotOf(id);
+  if (m.kind !== 'L' || m.pin) return [own];
+  return own === 'l1' && m.thu ? ['l1'] : ['l1', 'l2'];
+}
+const fits = (slot, id) => slotsFor(id).indexOf(slot) >= 0;
 const curAbs = () => Math.round((mondayNum(now()) - S.anchor) / 7); /* negative before the first Monday */
-/* The week with number a (0 = first week): the planned one, with any meals the user changed. */
-function weekOf(a) {
-  const base = WEEKS[((a % WEEKS.length) + WEEKS.length) % WEEKS.length], o = S.sched[a] || {};
-  const W = { abs: a, title: base.title, mins: base.mins, plan: base.plan, note: base.note, days: base.days || ALT, base };
-  SLOTS.forEach((k) => { W[k] = base[k]; });
+const isoDay = (n) => new Date(n * DAYMS).toISOString().slice(0, 10);
+const HAND = /[?&]plain=1/.test(location.search) ? {} : PICKS; /* ?plain=1 shows the planned weeks only (used by the tests) */
+applyPicks(); save();
+/* A week's four meals: the base ones, with the valid changes in o laid over them. */
+function mix(base, o, extra) {
+  const W = { b1: base.b1, b2: base.b2, l1: base.l1, l2: base.l2, days: base.days || ALT };
   ['b1', 'b2'].forEach((k) => { if (fits(k, o[k])) W[k] = o[k]; });
-  const l1 = fits('l1', o.l1) ? o.l1 : null, l2 = fits('l2', o.l2) ? o.l2 : null;
-  if (isPair(l1) || isPair(l2)) { const P = WEEKS[PAIRWEEK]; W.l1 = P.l1; W.l2 = P.l2; W.days = P.days; }
+  const l1 = fits('l1', o.l1) ? o.l1 : null;
+  let l2 = fits('l2', o.l2) ? o.l2 : null;
+  if (l1 && l1 === l2) l2 = null;
+  if (isPair(l1) || isPair(l2)) { const P = WEEKS[PAIRWEEK]; W.l1 = P.l1; W.l2 = P.l2; W.days = P.days || ALT; }
   else if (l1 || l2) {
-    if (isPair(base.l1)) { W.days = ALT; W.l1 = l1 || WEEKS[0].l1; W.l2 = l2 || WEEKS[0].l2; }
-    else { if (l1) W.l1 = l1; if (l2) W.l2 = l2; }
+    if (isPair(W.l1)) { W.days = ALT; W.l1 = WEEKS[0].l1; W.l2 = WEEKS[0].l2; } /* a pair that only works together */
+    if (l1) W.l1 = l1;
+    if (l2) W.l2 = l2;
+    if (W.l1 === W.l2) { /* the same lunch twice: give the slot that was not asked for another one */
+      const k = l1 ? 'l2' : 'l1', taken = W.l1; /* first the lunch that was pushed out, then the planned ones, then any */
+      W[k] = [base[k === 'l2' ? 'l1' : 'l2']].concat(extra || [], Object.keys(MEALS)).find((id) => MEALS[id] && MEALS[id].kind === 'L' && !isPair(id) && fits(k, id) && id !== taken);
+    }
   }
+  return W;
+}
+/* The week with number a (0 = first week): the planned one, then a week picked by hand (PICKS), then what was changed in the app. */
+function weekOf(a) {
+  const plan = WEEKS[((a % WEEKS.length) + WEEKS.length) % WEEKS.length], B = mix(plan, HAND[isoDay(weekMonday(a))] || {});
+  const picked = SLOTS.some((k) => B[k] !== plan[k]), pairNote = WEEKS[PAIRWEEK].note;
+  const base = { title: picked ? 'Picked for this week' : plan.title, mins: plan.mins, plan: picked ? null : plan.plan, note: picked ? (isPair(B.l1) ? pairNote : null) : plan.note, days: B.days };
+  SLOTS.forEach((k) => { base[k] = B[k]; });
+  const M = mix(base, S.sched[a] || {}, [plan.l1, plan.l2]);
+  const W = { abs: a, title: base.title, mins: base.mins, plan: base.plan, note: base.note, days: M.days, base };
+  SLOTS.forEach((k) => { W[k] = M[k]; });
   W.custom = SLOTS.some((k) => W[k] !== base[k]);
-  if (W.custom) { W.title = 'Your own mix'; W.plan = null; W.note = isPair(W.l1) ? WEEKS[PAIRWEEK].note : null; }
+  if (W.custom) { W.title = 'Your own mix'; W.plan = null; W.note = isPair(W.l1) ? pairNote : null; }
   return W;
 }
 /* Puts a meal into the shown week. Returns what to tell the user. */
-function choose(id, a) {
-  const W = weekOf(a), before = JSON.stringify(S.sched[a] || null);
-  if (SLOTS.some((k) => W[k] === id)) return null;
+function choose(id, a, want) {
+  const W = weekOf(a), before = JSON.stringify(S.sched[a] || null), slot = want && fits(want, id) ? want : slotOf(id);
+  if (W[slot] === id) return null;
   const o = Object.assign({}, S.sched[a] || {});
-  let msg;
-  if (isPair(id)) { const P = WEEKS[PAIRWEEK]; o.l1 = P.l1; o.l2 = P.l2; }
-  else {
-    const slot = slotOf(id);
-    msg = 'Swapped ' + MEALS[W[slot]].short + ' → ' + MEALS[id].short + '.';
-    if (slot.charAt(0) === 'l' && isPair(W.l1)) { delete o.l1; delete o.l2; msg = null; }
-    o[slot] = id;
-  }
+  let msg = 'Swapped ' + MEALS[W[slot]].short + ' → ' + MEALS[id].short + '.';
+  if (isPair(id)) { const P = WEEKS[PAIRWEEK]; o.l1 = P.l1; o.l2 = P.l2; msg = null; }
+  else if (slot.charAt(0) === 'l') {
+    const other = slot === 'l1' ? 'l2' : 'l1';
+    if (isPair(W.l1)) { delete o.l1; delete o.l2; o[slot] = id; msg = null; }
+    else if (W[other] === id) { /* it is the other lunch already: the two trade places */
+      if (!fits(other, W[slot])) return { text: MEALS[W[slot]].short + ' only works as the 4-day lunch, so these two cannot trade places.' };
+      o[other] = W[slot]; o[slot] = id;
+      msg = 'The two lunches traded places: ' + MEALS[id].short + ' is now for ' + daysOf(W, slot) + ' days.';
+    } else o[slot] = id;
+  } else o[slot] = id;
   SLOTS.forEach((k) => { if (o[k] === W.base[k]) delete o[k]; });
   if (Object.keys(o).length) S.sched[a] = o; else delete S.sched[a];
   const N = weekOf(a);
@@ -109,6 +151,17 @@ const weekMonday = (a) => S.anchor + 7 * a;
 const haveKey = () => 'm' + weekMonday(shownAbs());
 function hasNote(x) { return !!(x && ((x.text || '').trim() || (x.tags || []).length)); }
 function servings(W) { const c = {}; W.days.forEach((d) => { c[d[0]] = (c[d[0]] || 0) + 1; c[d[1]] = (c[d[1]] || 0) + 1; }); return c; }
+const daysOf = (W, k) => servings(W)[k];
+/* How much of a recipe to cook: the days it is eaten this week over the days it was written for. */
+const ratio = (W, k) => daysOf(W, k) / MEALS[W[k]].n;
+/* A lunch written for one rhythm (Mon, Wed, Fri, Sun or Tue, Thu, Sat) and eaten on the other: say the right days. */
+function dayText(text, id, slot) {
+  const own = slotOf(id);
+  if (!slot || slot === own || MEALS[id].kind !== 'L' || MEALS[id].pin) return text;
+  return own === 'l1'
+    ? text.replace(/Monday and Wednesday in the fridge, Friday and Sunday in the freezer/g, 'Tuesday in the fridge, Thursday and Saturday in the freezer').replace(/Monday and Wednesday/g, 'Tuesday').replace(/Friday and Sunday/g, 'Thursday and Saturday')
+    : text.replace(/Thursday and Saturday/g, 'Friday and Sunday').replace(/Tuesday in the fridge/g, 'Monday and Wednesday in the fridge').replace(/Tuesday/g, 'Monday and Wednesday');
+}
 
 /* ---------- amounts ---------- */
 const FR = [[0, ''], [0.125, '⅛'], [0.25, '¼'], [1 / 3, '⅓'], [0.5, '½'], [2 / 3, '⅔'], [0.75, '¾'], [1, '']];
@@ -147,15 +200,16 @@ function scaleOne(body, f, p) {
     if (t < 11.9) return frac(q) + ' Tbsp';
     const c = frac(t / 48); return c + ' ' + word('cup', c);
   }
-  if (u === 'egg' || u === 'eggs') { const c = n * p; return c + ' ' + word('egg', c); }
-  if (u === 'beaten eggs') return Math.round(n * f) + ' eggs';
-  if (/^(jars?|boxes|box|tubs?|portions?|wedges?)$/.test(u)) { const c = n * p; return c + ' ' + word(u, c); }
+  if (u === 'egg' || u === 'eggs') { const c = Math.max(1, Math.round(n * p)); return c + ' ' + word('egg', c); }
+  if (u === 'beaten eggs') { const c = Math.max(1, Math.round(n * f)); return c + ' ' + word('egg', c); }
+  if (/^(jars?|boxes|box|tubs?|portions?|wedges?)$/.test(u)) { const c = Math.max(1, Math.round(n * p)); return c + ' ' + word(u, c); }
   if (/^cans?$/.test(u)) { const c = Math.ceil(n * f - 0.1); return c + ' ' + word(u, c); }
   if (/^lemons?$/.test(u)) { const c = frac(Math.round(n * f * 2) / 2); return c + ' ' + word(u, c); }
   const c = Math.max(1, Math.round(n * f));
   return c + (u ? ' ' + word(u, c) : '');
 }
-const scaled = (text) => String(text).replace(/\{([^}]*)\}/g, (x, b) => '<b>' + scaleOne(b, food2(), S.people) + '</b>');
+/* r = share of the written batch that is cooked (see ratio). */
+const scaled = (text, r) => String(text).replace(/\{([^}]*)\}/g, (x, b) => '<b>' + scaleOne(b, food2() * (r || 1), S.people * (r || 1)) + '</b>');
 function amount(k, g) {
   const f = FOODS[k];
   if (f.unit) { const n = Math.round(g / f.unit[0] * 10) / 10; return n + ' ' + f.unit[1] + (n === 1 ? '' : 's'); }
@@ -209,12 +263,13 @@ function numGrid(id) {
     '<p class="meta' + (r.f < t.f ? ' off' : '') + '">' + n.f + ' g fiber · ' + n.c + ' g carbs · ' + n.sat + ' g saturated fat' + (S.people === 2 && S.p2 < 1 ? '<br>¾ portion: about ' + (Math.round(second(id).kcal / 5) * 5) + ' kcal, ' + Math.round(second(id).p) + ' g protein' : '') + '</p>';
 }
 /* One meal as a row: tap it to read it, Use puts it into the shown week. */
-function tile(id, W) {
-  const m = MEALS[id], n = nutrition(id), on = SLOTS.some((k) => W[k] === id);
-  return '<div class="tile' + (on ? ' on' : '') + '" data-meal="' + id + '"><button class="tmain" data-act="open" data-v="' + id + '">' + em(id) +
+function tile(id, W, slot) {
+  const m = MEALS[id], n = nutrition(id), on = W[slot] === id, there = on ? null : SLOTS.find((k) => W[k] === id);
+  return '<div class="tile' + (on ? ' on' : '') + '" data-meal="' + id + '" data-slot="' + slot + '"><button class="tmain" data-act="open" data-v="' + id + '">' + em(id) +
     '<span class="tx"><b>' + esc(m.name) + '</b><span class="meta one">' + n.kcal + ' kcal · ' + n.p + ' g protein</span>' +
-    (isPair(id) ? '<span class="meta">Comes as a pair with ' + esc(MEALS[pairOther(id)].short) + '</span>' : '') + '</span></button>' +
-    (on ? '<span class="inweek" aria-label="In this week">✓</span>' : '<button class="use" data-act="use" data-v="' + id + '" aria-label="Use ' + esc(m.short) + ' this week">Use</button>') + '</div>';
+    (isPair(id) ? '<span class="meta">Comes as a pair with ' + esc(MEALS[pairOther(id)].short) + '</span>' : '') +
+    (there ? '<span class="meta">Now your ' + daysOf(W, there) + '-day lunch</span>' : '') + '</span></button>' +
+    (on ? '<span class="inweek" aria-label="In this week">✓</span>' : '<button class="use" data-act="use" data-slot="' + slot + '" data-v="' + id + '" aria-label="Use ' + esc(m.short) + ' this week">Use</button>') + '</div>';
 }
 function noteBox(id) {
   const m = MEALS[id], n = S.notes[id] || { text: '', tags: [] }, has = hasNote(n), old = has && n.rev && n.rev < m.rev;
@@ -224,18 +279,18 @@ function noteBox(id) {
     '<textarea data-note="' + id + '" rows="4" placeholder="Example: chicken was dry on day 3, want more chili, could not find shelled edamame">\n' + esc(n.text) + '</textarea>' +
     '<p class="muted saved" data-saved="' + id + '">' + (has ? 'Saved on this phone. Send it from More → Notes.' : '') + '</p></div>';
 }
-function ingTable(id) {
+function ingTable(id, days) {
   const m = MEALS[id];
-  const rows = m.ing.map(([k, g, h]) => '<tr><td>' + esc(FOODS[k].name) + (h && !FOODS[k].unit ? '<span class="meta">' + esc(h) + '</span>' : '') + '</td><td>' + amount(k, g) + '</td><td>' + amount(k, g * m.n * facFor(k, g)) + '</td></tr>').join('');
+  const rows = m.ing.map(([k, g, h]) => '<tr><td>' + esc(FOODS[k].name) + (h && !FOODS[k].unit ? '<span class="meta">' + esc(h) + '</span>' : '') + '</td><td>' + amount(k, g) + '</td><td>' + amount(k, g * days * facFor(k, g)) + '</td></tr>').join('');
   const extra = m.also.map((k) => FOODS[k].name).concat(m.spice.map((k) => SPICES[k][0]));
-  return '<div class="card"><h3>Ingredients</h3><table class="ing"><tr><th></th><th>Each</th><th>Week, for ' + S.people + '</th></tr>' + rows + '</table>' +
+  return '<div class="card"><h3>Ingredients</h3><table class="ing"><tr><th></th><th>Each</th><th>' + days + ' days, for ' + S.people + '</th></tr>' + rows + '</table>' +
     (extra.length ? '<p class="muted">Plus a little: ' + esc(extra.join(', ')) + '.</p>' : '') + '</div>';
 }
-function cookBody(id, noThu) {
-  const m = MEALS[id];
-  return '<ol class="steps">' + m.prep.map((s) => li(scaled(s))).join('') + '</ol><p><b>Pack:</b> ' + scaled(m.pack) + '</p>' +
-    (m.ahead || []).map((x) => '<p><b>' + x[0] + ':</b> ' + scaled(x[1]) + '</p>').join('') +
-    (m.thu && !noThu ? '<p><b>Thursday night:</b> ' + scaled(m.thu) + '</p>' : '') + (m.two && S.people === 2 ? '<p class="tip">' + scaled(m.two) + '</p>' : '') +
+function cookBody(id, noThu, slot, r) {
+  const m = MEALS[id], T = (x) => scaled(dayText(x, id, slot), r);
+  return '<ol class="steps">' + m.prep.map((x) => li(T(x))).join('') + '</ol><p><b>Pack:</b> ' + T(m.pack) + '</p>' +
+    (m.ahead || []).map((x) => '<p><b>' + x[0] + ':</b> ' + T(x[1]) + '</p>').join('') +
+    (m.thu && !noThu ? '<p><b>Thursday night:</b> ' + T(m.thu) + '</p>' : '') + (m.two && S.people === 2 ? '<p class="tip">' + T(m.two) + '</p>' : '') +
     '<p class="muted"><b>Keeps:</b> ' + m.keeps + '</p>';
 }
 function microCard(id) {
@@ -247,18 +302,21 @@ function microCard(id) {
 
 /* ---------- one meal, as its own page ---------- */
 function viewMeal(id) {
-  const m = MEALS[id], a = mealAbs == null ? shownAbs() : mealAbs, W = weekOf(a), inWeek = SLOTS.some((k) => W[k] === id);
+  const m = MEALS[id], a = mealAbs == null ? shownAbs() : mealAbs, W = weekOf(a), inSlot = SLOTS.find((k) => W[k] === id), can = slotsFor(id), wk = shortDate(weekMonday(a));
+  const days = inSlot ? daysOf(W, inSlot) : m.n;
   const segs = [['day', 'Day'], ['cook', 'Cook'], ['nutri', 'Nutrients'], ['note', hasNote(S.notes[id]) ? 'Note ●' : 'Note']];
+  const useBtn = (k) => '<button class="' + (inSlot ? 'ghost wide' : 'big') + '" data-act="use" data-slot="' + k + '" data-v="' + id + '">' + (can.length > 1 ? (inSlot ? 'Make it the ' + (k === 'l1' ? 4 : 3) + '-day lunch' : 'Use for ' + (k === 'l1' ? 4 : 3) + ' days, week of ' + wk) : 'Use in the week of ' + wk) + '</button>';
   let h = '<button class="back" data-act="back">‹ Back</button>' +
     '<div class="hero" data-meal="' + id + '">' + em(id, 'big') + '<div><p class="tag">' + (m.kind === 'B' ? 'Breakfast' : 'Lunch') + ' · ' + modeTag(m) + ' · ' + META[id][1] + '</p><h1>' + esc(m.name) + '</h1></div></div>' +
     numGrid(id) + '<p class="why">' + m.why + '</p>' +
-    (inWeek ? '<p class="inweek wide">✓ In your week of ' + shortDate(weekMonday(a)) + '</p>' : '<button class="big" data-act="use" data-v="' + id + '">Use in the week of ' + shortDate(weekMonday(a)) + '</button>') +
-    (isPair(id) && !inWeek ? '<p class="muted">Comes as a pair with ' + esc(MEALS[pairOther(id)].short) + ': using it changes both lunches.</p>' : '') +
+    (inSlot ? '<p class="inweek wide">✓ In your week of ' + wk + ' · ' + days + ' days</p>' : '') +
+    can.filter((k) => k !== inSlot).map(useBtn).join('') +
+    (isPair(id) && !inSlot ? '<p class="muted">Comes as a pair with ' + esc(MEALS[pairOther(id)].short) + ': using it changes both lunches.</p>' : '') +
     '<div class="seg">' + segs.map((x) => '<button class="' + (seg === x[0] ? 'on' : '') + '" data-act="seg" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
-  if (seg === 'cook') h += '<div class="card"><h3>Sunday cook</h3><p class="muted">For ' + m.n + ' days, ' + whoText() + '.</p>' + cookBody(id) + '</div>';
+  if (seg === 'cook') h += '<div class="card"><h3>Sunday cook</h3><p class="muted">For ' + days + ' days, ' + whoText() + '.</p>' + cookBody(id, false, inSlot, days / m.n) + '</div>';
   else if (seg === 'nutri') h += microCard(id);
   else if (seg === 'note') h += noteBox(id);
-  else h += '<div class="card"><h3>On the day</h3><ol class="steps">' + m.eat.map(li).join('') + '</ol><p class="muted"><b>Keeps:</b> ' + m.keeps + '</p></div>' + ingTable(id);
+  else h += '<div class="card"><h3>On the day</h3><ol class="steps">' + m.eat.map(li).join('') + '</ol><p class="muted"><b>Keeps:</b> ' + m.keeps + '</p></div>' + ingTable(id, days);
   return h;
 }
 
@@ -271,8 +329,8 @@ function slots(date) {
   const bk = p.b ? other(d[0]) : d[0], lk = p.l ? other(d[1]) : d[1];
   return { a, W, b: W[bk], l: W[lk], bOther: W[other(bk)], lOther: W[other(lk)], src: d[2], swapped: p };
 }
-function aheadOf(W, label) { const out = []; SLOTS.forEach((k) => (MEALS[W[k]].ahead || []).forEach((x) => { if (x[0] === label) out.push(scaled(x[1])); })); return out; }
-function thuOf(W) { return SLOTS.map((k) => MEALS[W[k]].thu).filter(Boolean).map(scaled); }
+function aheadOf(W, label) { const out = []; SLOTS.forEach((k) => (MEALS[W[k]].ahead || []).forEach((x) => { if (x[0] === label) out.push(scaled(dayText(x[1], W[k], k), ratio(W, k))); })); return out; }
+function thuOf(W) { return SLOTS.filter((k) => MEALS[W[k]].thu).map((k) => scaled(MEALS[W[k]].thu, ratio(W, k))); }
 function tonight(date) {
   const out = [], a = Math.round((mondayNum(date) - S.anchor) / 7), i = dayIdx(date);
   if (a >= 0 && i < 6) {
@@ -291,7 +349,7 @@ function tonight(date) {
   }
   return out;
 }
-function cookMins(W) { return (W.custom ? 90 : W.mins) + (S.people === 2 ? 15 : 0); }
+function cookMins(W) { return (W.plan ? W.mins : 90) + (S.people === 2 ? 15 : 0); }
 function setupCard() {
   return '<div class="card"><h3>Who is eating?</h3><div class="seg"><button class="' + (S.people === 1 ? 'on' : '') + '" data-act="people" data-v="1">Just me</button><button class="' + (S.people === 2 ? 'on' : '') + '" data-act="people" data-v="2">Two of us</button></div>' +
     (S.people === 2 ? '<p class="muted">The second person’s portion:</p><div class="seg"><button class="' + (S.p2 === 1 ? 'on' : '') + '" data-act="p2" data-v="1">Same size</button><button class="' + (S.p2 < 1 ? 'on' : '') + '" data-act="p2" data-v="0.75">Smaller (¾)</button></div>' +
@@ -339,25 +397,25 @@ function viewToday() {
 /* ---------- meals: the week's four picks, and every meal there is ---------- */
 function viewMeals() {
   const a = shownAbs(), W = weekOf(a), cost = weekCost(W), meals = 14 * S.people, sv = servings(W), t = now(), cur = curAbs() === a ? dayIdx(t) : -1;
-  const HEAD = { b1: 'Cold breakfasts · 4 days a week', b2: 'Microwave breakfasts · 3 days a week', l1: 'Lunches · 4 days a week', l2: 'Lunches · 3 days a week' };
+  const HEAD = { b1: 'Cold breakfasts · 4 days a week', b2: 'Microwave breakfasts · 3 days a week', l1: 'Lunch for 4 days · Mon, Wed, Fri, Sun', l2: 'Lunch for 3 days · Tue, Thu, Sat' };
   const rows = W.days.map((d, i) => '<tr' + (i === cur ? ' class="now"' : '') + '><td>' + DAYNAMES[i] + '</td><td>' + esc(MEALS[W[d[0]]].short) + '</td><td>' + esc(MEALS[W[d[1]]].short) + '<span class="meta">' + d[2] + '</span></td></tr>').join('');
   let h = '<h1>Meals</h1>' + weekPicker() +
     '<div class="slots">' + SLOTS.map((k) => '<button class="slot" data-act="open" data-v="' + W[k] + '" data-slot="' + k + '"><span class="tag">' + (k.charAt(0) === 'b' ? 'Breakfast' : 'Lunch') + ' · ' + sv[k] + ' days</span>' + em(W[k]) + '<b>' + esc(MEALS[W[k]].short) + '</b></button>').join('') + '</div>' +
     '<p class="muted">About ' + usd(cost) + ' this week · ' + usd(cost / meals) + ' a meal</p>' +
     (W.custom ? '<button class="small ghost" data-act="resetweek">Back to the planned week (' + esc(W.base.title) + ')</button>' : '') +
     '<details class="card"><summary><b>Which day is which</b></summary><table><tr><th></th><th>Breakfast</th><th>Lunch</th></tr>' + rows + '</table>' + (W.note ? '<p class="muted">' + W.note + '</p>' : '') + '</details>' +
-    '<h2>All ' + Object.keys(MEALS).length + ' meals</h2><p class="muted">Tap a meal to read it. <b>Use</b> puts it into this week, in place of the one of the same kind.</p>' +
+    '<h2>All ' + Object.keys(MEALS).length + ' meals</h2><p class="muted">Tap a meal to read it. <b>Use</b> puts it into this week, in place of the one in that group. Most lunches work for 4 days or for 3, so they are listed under both.</p>' +
     '<div class="chips">' + [['all', 'All'], ['B', 'Breakfast'], ['L', 'Lunch']].map((x) => '<button class="chip' + (filter === x[0] ? ' on' : '') + '" data-act="filter" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
   SLOTS.forEach((k) => {
     if (filter !== 'all' && filter.toLowerCase() !== k.charAt(0)) return;
-    const ids = Object.keys(MEALS).filter((id) => !isPair(id) && slotOf(id) === k);
-    h += '<h3 class="sec" data-sec="' + k + '">' + HEAD[k] + '</h3>' + ids.map((id) => tile(id, W)).join('');
+    const ids = Object.keys(MEALS).filter((id) => !isPair(id) && MEALS[id].kind === (k.charAt(0) === 'b' ? 'B' : 'L') && fits(k, id));
+    h += '<h3 class="sec" data-sec="' + k + '">' + HEAD[k] + '</h3>' + ids.map((id) => tile(id, W, k)).join('');
   });
-  if (filter !== 'B') h += '<h3 class="sec" data-sec="pair">Lunch pair · salmon Mon–Wed, curry Thu–Sun</h3>' + Object.keys(MEALS).filter(isPair).map((id) => tile(id, W)).join('');
+  if (filter !== 'B') h += '<h3 class="sec" data-sec="pair">Lunch pair · salmon Mon–Wed, curry Thu–Sun</h3>' + Object.keys(MEALS).filter(isPair).map((id) => tile(id, W, slotOf(id))).join('');
   return h;
 }
 
-function weekCost(W) { return SLOTS.reduce((s, k) => s + MEALS[W[k]].ing.reduce((x, [f, g]) => { const b = FOODS[f].buy; return x + (b ? buyGrams(f, g) * b.usd / b.g * MEALS[W[k]].n * facFor(f, g) : 0); }, 0), 0); }
+function weekCost(W) { const sv = servings(W); return SLOTS.reduce((s, k) => s + MEALS[W[k]].ing.reduce((x, [f, g]) => { const b = FOODS[f].buy; return x + (b ? buyGrams(f, g) * b.usd / b.g * sv[k] * facFor(f, g) : 0); }, 0), 0); }
 const GUIDE = `<h2>The rules behind it</h2>
 <details class="card"><summary><b>What each meal has to hit</b></summary><ul><li><b>Breakfast:</b> 450–530 kcal, 30 g protein or more, 8 g fiber or more, 400 mg sodium at most.</li><li><b>Lunch:</b> 580–660 kcal, 45 g protein or more, 9 g fiber or more, 500 mg sodium at most.</li><li>A number in orange is outside its target.</li><li>Those are for one full portion, sized for a man on about 2,400 kcal a day who is losing fat slowly and wants 130–150 g protein.</li><li>The numbers are estimates from standard food tables and typical labels. They shift with the brand, how much fat you trim and how you cook the rice. Sodium varies most: check the labels of sauces, pastes and canned food.</li><li>These are example targets, not a prescription. Calorie needs differ from person to person.</li></ul></details>
 <details class="card"><summary><b>Rice and blood sugar</b></summary><ul><li>100–120 g cooked rice (about ¾ cup) per meal, as listed. Weigh it once so you know what it looks like. Extra rice from the pot is for dinner.</li><li>Vegetables and protein first, rice last, may make the rise in blood sugar smaller.</li><li>So may a 15-minute walk after lunch.</li><li>Want fewer carbs in a lunch? Take out a third of the rice and add ⅓ cup more edamame.</li><li>Take any medicine exactly as prescribed, with the meal it belongs to. Ask your doctor or pharmacist before a big change in how you eat.</li></ul></details>
@@ -372,10 +430,10 @@ function shopFor(n) {
   const stock = {}, seen = {};
   let rows = [], spices = [];
   for (let j = 0; j <= n; j++) {
-    const W = weekOf(j), need = {}; rows = []; spices = [];
+    const W = weekOf(j), need = {}, sv = servings(W); rows = []; spices = [];
     SLOTS.forEach((k) => {
       const m = MEALS[W[k]];
-      m.ing.forEach(([f, g]) => { need[f] = (need[f] || 0) + buyGrams(f, g) * m.n * facFor(f, g); });
+      m.ing.forEach(([f, g]) => { need[f] = (need[f] || 0) + buyGrams(f, g) * sv[k] * facFor(f, g); });
       m.also.forEach((f) => { need[f] = (need[f] || 0) + 15 * food2(); });
       m.spice.forEach((sp) => { if (!seen[sp]) { seen[sp] = 1; spices.push(sp); } });
     });
@@ -393,7 +451,7 @@ function shopFor(n) {
 function starch(W) {
   const out = [];
   ['rice', 'pasta'].forEach((f) => {
-    let g = 0; SLOTS.forEach((k) => MEALS[W[k]].ing.forEach(([x, q]) => { if (x === f) g += q * MEALS[W[k]].n * food2(); }));
+    let g = 0; SLOTS.forEach((k) => MEALS[W[k]].ing.forEach(([x, q]) => { if (x === f) g += q * servings(W)[k] * food2(); }));
     if (g) { const dry = g * FOODS[f].cooked; out.push(f === 'rice' ? grams(dry) + ' dry rice (' + frac(dry / 185) + ' US cups) makes the ' + grams(g) + ' of cooked rice for the week' : grams(dry) + ' dry pasta makes the ' + grams(g) + ' cooked for the week'); }
   });
   return out;
@@ -440,7 +498,7 @@ function viewCook() {
     '<h2>The four recipes</h2>';
   SLOTS.forEach((k) => {
     const id = W[k], m = MEALS[id];
-    h += '<details class="card rec" data-meal="' + id + '"><summary>' + em(id) + '<span class="tx"><b>' + esc(m.name) + '</b><span class="meta">' + (m.kind === 'B' ? 'Breakfast' : 'Lunch') + ' · ' + sv[k] + ' days</span></span></summary>' + cookBody(id, true) +
+    h += '<details class="card rec" data-meal="' + id + '"><summary>' + em(id) + '<span class="tx"><b>' + esc(m.name) + '</b><span class="meta">' + (m.kind === 'B' ? 'Breakfast' : 'Lunch') + ' · ' + sv[k] + ' days</span></span></summary>' + cookBody(id, true, k, ratio(W, k)) +
       '<button class="link" data-act="open" data-v="' + id + '">Ingredients and the full recipe</button></details>';
   });
   h += '<details class="card"><summary><b>Rice, boxes and cooking for two</b></summary><ul><li>Rice: cook it the way you usually do, soft and a little sticky. Weigh the portions into shallow boxes while hot, cool 20 min with the lids off, then fridge or freezer within the hour. Do not wait for the other dishes.</li>' +
@@ -598,7 +656,7 @@ document.addEventListener('click', (e) => {
   else if (a === 'seg') { seg = v; render(true); }
   else if (a === 'sub') { sub = v; render(); }
   else if (a === 'filter') { filter = v; render(true); }
-  else if (a === 'use') { const r = choose(v, openId && mealAbs != null ? mealAbs : shownAbs()); render(true); if (r) toast(r.text, r.undo); }
+  else if (a === 'use') { const r = choose(v, openId && mealAbs != null ? mealAbs : shownAbs(), b.dataset.slot); render(true); if (r) toast(r.text, r.undo); }
   else if (a === 'undo') {
     if (undoData) { if (undoData.before === 'null') delete S.sched[undoData.a]; else S.sched[undoData.a] = JSON.parse(undoData.before); undoData = null; save(); }
     $('#toast').hidden = true; render(true);
